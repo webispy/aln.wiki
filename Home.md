@@ -39,7 +39,7 @@ Supports the following versions:
 
 * 40 (Released 2024-04-23) - x86_64
 
-### Fedora 40 x86_64
+### Fedora 40
 
 Create the `/etc/yum.repos.d/aln.repo` file with following content:
 
