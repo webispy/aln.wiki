@@ -85,3 +85,15 @@ Remove
     brew uninstall aln
     brew untap webispy/aln
 
+## Windows
+
+The ALN supports the `vcpkg` registry. After installing `vcpkg` by referring to the guide below, you can install aln through the `--overlay-ports` option.
+
+    git clone https://github.com/webispy/aln-vcpkg-registry.git
+    git clone https://github.com/microsoft/vcpkg.git
+
+    cd vcpkg
+    ./bootstrap-vcpkg.sh
+
+    ./vcpkg install aln --overlay-ports=../aln-vcpkg-registry/ports
+
