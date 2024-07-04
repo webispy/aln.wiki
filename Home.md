@@ -87,7 +87,7 @@ Remove
 
 ## Windows
 
-The ALN supports the `vcpkg` registry. After installing `vcpkg` by referring to the guide below, you can install aln through the `--overlay-ports` option.
+The ALN supports the `vcpkg` [custom registry](https://github.com/webispy/aln-vcpkg-registry). After installing `vcpkg` by referring to the guide below, you can install the ALN through the `--overlay-ports` option.
 
     git clone https://github.com/webispy/aln-vcpkg-registry.git
     git clone https://github.com/microsoft/vcpkg.git
