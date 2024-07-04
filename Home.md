@@ -38,14 +38,30 @@ Install
 Supports the following versions:
 
 * 40 (Released 2024-04-23) - x86_64
-
+* 39 (Released 2023-11-07) - x86_64
+ 
 ### Fedora 40
 
 Create the `/etc/yum.repos.d/aln.repo` file with following content:
 
     [aln]
     name=aln
-    baseurl=https://webispy.github.io/aln/repo
+    baseurl=https://webispy.github.io/aln/fedora/40
+    enabled=1
+    gpgcheck=0
+
+Install
+
+    dnf update
+    dnf install aln aln-devel
+
+### Fedora 39
+
+Create the `/etc/yum.repos.d/aln.repo` file with following content:
+
+    [aln]
+    name=aln
+    baseurl=https://webispy.github.io/aln/fedora/39
     enabled=1
     gpgcheck=0
 
