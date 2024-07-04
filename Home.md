@@ -69,3 +69,19 @@ Install
 
     dnf update
     dnf install aln aln-devel
+
+## macOS
+
+Add [webispy/homebrew-aln](https://github.com/webispy/homebrew-aln) Tap to Homebrew using the following command:
+
+    brew tap webispy/aln
+
+Install
+
+    brew install aln
+
+Remove
+
+    brew uninstall aln
+    brew untap webispy/aln
+
