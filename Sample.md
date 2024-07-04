@@ -26,7 +26,7 @@ Build and run:
 * Build with `pkg-config` tool.
 
 ```sh
-gcc -c sample.c `pkg-config --cflags --libs aln` -o sample
+gcc -o sample sample.c `pkg-config --cflags --libs aln`
 ./sample
 08 10
 ```
