@@ -1,6 +1,6 @@
-## Sample
+## Sample code
 
-Sample code: `sample.c`
+sample.c
 
 ```c
 #include <stdio.h>
@@ -16,11 +16,12 @@ int main(int argc, char *argv[])
 	printf("%02d %02d\n", aln_get_number(aln, 0), aln_get_number(aln, 1));
 
 	aln_free(aln);
+
 	return 0;
 }
 ```
 
-Build and run:
+## Build and run
 
 * Install the `aln` library by referring to the [[Install]] document.
 * Build with `pkg-config` tool.
