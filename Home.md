@@ -23,3 +23,18 @@ Install
 
     sudo apt update
     sudo apt install aln
+
+## Fedora
+
+Create the `/etc/yum.repos.d/aln.repo` file with following content:
+
+    [aln]
+    name=aln
+    baseurl=https://webispy.github.io/aln/repo
+    enabled=1
+    gpgcheck=0
+
+Install
+
+    dnf update
+    dnf install aln
