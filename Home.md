@@ -11,7 +11,7 @@ Create the `/etc/apt/sources.list.d/aln.list` file with following content:
 Install
 
     sudo apt update
-    sudo apt install aln
+    sudo apt install aln libaln-dev
 
 ### Ubuntu 20.04 (Focal)
 
@@ -22,7 +22,7 @@ Create the `/etc/apt/sources.list.d/aln.list` file with following content:
 Install
 
     sudo apt update
-    sudo apt install aln
+    sudo apt install aln libaln-dev
 
 ## Fedora
 
@@ -37,4 +37,4 @@ Create the `/etc/yum.repos.d/aln.repo` file with following content:
 Install
 
     dnf update
-    dnf install aln
+    dnf install aln aln-devel
