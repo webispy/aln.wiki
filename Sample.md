@@ -23,7 +23,7 @@ int main(int argc, char *argv[])
 Build and run:
 
 * Install the `aln` library by referring to the [[Install]] document.
-* Build with pkg-config tool
+* Build with `pkg-config` tool.
 
 ```sh
 gcc -c sample.c `pkg-config --cflags --libs aln` -o sample
