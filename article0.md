@@ -148,7 +148,7 @@ ALN 라이브러리의 최종 배포 파일 구조는 아래와 같습니다. (H
     * 플랫폼별로 shared library의 특성이 다르기 때문에, API 구현 시 이를 고려해야 합니다.
     * 예를 들어, 심볼 가시성(symbol visibility) 설정을 통해 의도한 API만 외부에 노출되도록 해야 합니다.
 
-ALN 예제 라이브러리에서는 위의 고려사항들을 다음과 같이 적용하였습니다:
+ALN 예제 라이브러리는 위의 고려사항들을 다음과 같이 적용하였습니다:
 
 1. 빌드 시스템
    * CMake를 선택하였습니다. CMake는 오래되고 대중적이며, 다양한 플랫폼을 지원하기 때문입니다. 다른 옵션으로는 meson, scons, autotools 등이 있으며, 개인 선호에 따라 선택할 수 있습니다.
@@ -270,7 +270,7 @@ set_target_properties(libaln PROPERTIES VERSION "0.1.0" SOVERSION 0 OUTPUT_NAME 
 
 ##### Symbol visibility
 
-다른 고급 언어들과는 달리 C 언어에는 별도의 namespace가 존재하지 않습니다. 이는 내가 만든 라이브러리에서 제공하는 API가 다른 라이브러리의 API와 이름이 충돌할 수 있음을 의미합니다. 이런 상황이 발생하면 애플리케이션을 정상적으로 빌드할 수 없습니다. 결국, 어느 라이브러리의 이름을 바꿔야 하는 상황이 발생할 수 있습니다.
+다른 고급 언어들과는 달리 C 언어에는 별도의 namespace가 존재하지 않습니다. 이는 개발자가 만든 라이브러리의 API가 다른 라이브러리의 API와 이름이 충돌할 수 있음을 의미합니다. 이런 상황이 발생하면 애플리케이션을 정상적으로 빌드할 수 없습니다. 결국, 어느 라이브러리의 이름을 바꿔야 하는 상황이 발생할 수 있습니다.
 
 그래서 보통 표준 라이브러리나 매우 유명한 라이브러리가 아닌 경우, 공개할 API 이름 앞에 라이브러리 이름을 붙이는 것이 관행입니다.
 
@@ -279,7 +279,7 @@ int draw_all(...);     // X
 int aln_draw_all(...); // O
 ```
 
-하지만, 라이브러리 규모가 커지면 예기치 않게 이름이 충돌하는 상황이 발생할 수 있습니다. 라이브러리 내에 소스 파일이 수십 개로 늘어나고, 함수가 커져 여러 함수로 분리되며, 다른 소스 파일의 함수를 호출하는 등의 상황이 복잡해지면 모든 함수에 prefix를 붙이기 어려워집니다.
+하지만, 라이브러리 규모가 커지면 예기치 않게 이름이 충돌하는 상황이 발생할 수 있습니다. 라이브러리 내의 소스 파일이 수십 개로 늘어나고, 함수가 커져 여러 함수로 분리되며, 다른 소스 파일의 함수를 호출하는 등의 상황이 복잡해지면 모든 함수에 prefix를 붙이기 어려워집니다.
 
 다음은 이런 상황을 설명하는 간단한 소스코드와 요구사항입니다.
 
@@ -356,14 +356,30 @@ $ ./aln
 ./aln: error while loading shared libraries: libaln.so.0: cannot open shared object file: No such file or directory
 ```
 
-심지어 실행파일인 `aln`과 라이브러리 파일인 `libaln.so.0`이 같은 디렉토리 안에 있는데도 실행이 되지 않습니다.
+심지어 실행 파일인 `aln`과 라이브러리 파일인 `libaln.so.0`이 같은 디렉토리 안에 있는데도 실행이 되지 않습니다.
 
 ```sh
 $ ls
 aln  libaln.so  libaln.so.0  libaln.so.0.1.0
 ```
 
-이것은 링커가 기본적으로 시스템 라이브러리 경로(`/lib`, `/usr/lib` 등)에서만 라이브러리를 찾으려고 하기 때문입니다. 위와 같은 상황에서 일반적으로 아래와 같이 `LD_LIBRARY_PATH` 환경 변수 설정을 통해 실행시킬 수 있습니다.
+이는 링커가 기본적으로 설정된 시스템 라이브러리 경로(`/lib`, `/usr/lib` 등)에서만 라이브러리를 찾으려고 하기 때문입니다. 아래와 같이 디버깅 옵션을 켜고 실행을 하면 어떤 경로를 찾는지 확인할 수 있습니다.
+
+```sh
+$ LD_DEBUG=libs ./aln
+      4068: find library=libaln.so.0 [0]; searching
+      4068:  search cache=/etc/ld.so.cache
+      4068:  search path=...:/lib/aarch64-linux-gnu/aarch64:...
+:/usr/lib/aarch64-linux-gnu:/...:/usr/lib	(system search path)
+      ...
+      4068:   trying file=/lib/aarch64-linux-gnu/libaln.so.0
+      ...
+      4068:   trying file=/usr/lib/aarch64-linux-gnu/libaln.so.0
+      ...
+./aln: error while loading shared libraries: libaln.so.0: cannot open shared object file: No such file or directory
+```
+
+위와 같은 상황에서 일반적으로 `LD_LIBRARY_PATH` 환경 변수를 설정하여 문제를 해결할 수 있습니다.
 
 ```sh
 # 환경변수에 현재 디렉토리를 설정하고 aln 실행
@@ -372,11 +388,19 @@ $ LD_LIBRARY_PATH=. ./aln
 # 환경변수 업데이트 후 실행
 $ export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:.
 $ ./aln
+
+# 디버깅 옵션을 통해 확인
+$ LD_DEBUG=libs LD_LIBRARY_PATH=. ./aln
+      5131: find library=libaln.so.0 [0]; searching
+      5131:  search path=./tls/aarch64/atomics:./tls/aarch64
+:./tls/atomics:./tls:./aarch64/atomics:./aarch64:./atomics:.    (LD_LIBRARY_PATH)
+      ...
+      5131:   trying file=./libaln.so.0
 ```
 
-이렇게 매번 `LD_LIBRARY_PATH` 환경 변수를 매번 설정하는 것은 비효율적일 수 있습니다. 이 문제를 해결하기 위해, `rpath`를 사용하는 것이 좋습니다. `rpath`는 실행 파일에 내장된 라이브러리 검색 경로를 지정하여, 실행 시점에 동적으로 라이브러리를 찾는 과정을 단순화합니다.
+매번 `LD_LIBRARY_PATH` 환경 변수를 설정하는 것은 비효율적일 수 있습니다. 이 문제를 해결하기 위해, `rpath`를 사용하는 것이 좋습니다. `rpath`는 실행 파일에 내장된 라이브러리 검색 경로를 지정하여, 실행 시점에 동적으로 라이브러리를 찾는 과정에서 경로를 변경합니다.
 
-컴파일 과정에서 아래와 같이 `-Wl,-rpath,{path}` 옵션을 지정해서 항상 해당 경로를 찾도록 설정할 수 있습니다.
+컴파일 과정에서 아래와 같이 `-Wl,-rpath,{path}` 옵션을 통해 경로를 설정할 수 있습니다.
 
 ```sh
 gcc -o myapp myapp.c -Wl,-rpath,/path/to/libs -L/path/to/libs -lmylib
@@ -396,16 +420,28 @@ $ readelf -d build/tool/aln
 ...
 ```
 
-소스 코드가 있는 디렉토리는 `/home/parallels/git/my/aln` 이고, 빌드시 `build` 디렉토리 밑에 라이브러리와 실행파일들이 생성되도록 구성되어 있는 상태에서 `rpath`(`RUNPATH`) 값이 정상적으로 설정된 것을 확인할 수 있습니다.
+소스 코드가 있는 디렉토리는 `/home/parallels/git/my/aln` 이고, 빌드시 `build` 디렉토리 아래에 라이브러리와 실행파일들이 생성되도록 구성되어 있는 상태에서 `rpath`(`RUNPATH`) 값이 정상적으로 설정된 것을 확인할 수 있습니다.
 
 이제 유닛 테스트나 샘플 애플리케이션 실행시 별다른 설정 없이 바로 실행하면 에러 없이 정상적으로 라이브러리를 찾아서 실행됩니다.
 
-단, 주의할점은 개발 단계에서는 `rpath`를 통해 사용하면 좋지만 이를 외부에 배포할 때에는 `rpath` 정보를 제거한 상태로 배포해야 합니다.
+```sh
+$ LD_DEBUG=libs ./aln
+      6659:	find library=libaln.so.0 [0]; searching
+      6659:	 search path=.../home/parallels/git/my/aln/build/src:tls/aarch64/atomics:tls/aarch64
+:tls/atomics:tls:aarch64/atomics:aarch64:atomics:    (RUNPATH from file ./aln)
+      ...
+      6659:	  trying file=/home/parallels/git/my/aln/build/src/libaln.so.0
+
+...실행 결과...
+```
+
+단, 주의할점은 개발 단계에서는 `rpath`를 사용하면 좋지만 이를 외부에 배포할 때에는 꼭 필요한 경우가 아니면 `rpath` 정보를 제거한 상태로 배포하는 것이 좋습니다.
+
 수동으로 제거하는 방법은 `chrpath` 도구를 설치해서 `chrpath -d aln` 명령으로 제거할 수 있습니다.
 
-더 좋은 방법은 CMake와 같은 빌드 시스템을 사용하는 것입니다. CMake를 통해 라이브러리를 만들고 이 라이브러리에 의존성을 가지는 실행파일을 빌드하면 자동으로 `rpath` 정보가 실행파일에 삽입됩니다. 그리고 `cmake install`을 통해 빌드한 파일들을 설치하게 되면 자동으로 `rpath` 정보가 제거된 상태로 설치가 됩니다.
+더 쉬운 방법은 CMake와 같은 빌드 시스템을 사용하는 것입니다. CMake를 통해 라이브러리를 만들고 이 라이브러리에 의존성을 가지는 실행파일을 빌드하면 자동으로 `rpath` 정보가 실행파일에 삽입됩니다. 그리고 `cmake install`을 통해 빌드한 파일들을 설치하면 자동으로 `rpath` 정보가 제거된 상태로 설치됩니다.
 
-아래는 ALN 라이브러리에 대해 CMake를 사용해서 빌드 및 실행, 배포할 파일들을 만들어 내는 예제입니다.
+아래는 ALN 라이브러리에 대해 CMake를 사용해서 빌드 및 실행, 배포할 파일들을 만들어내는 예제입니다.
 
 1. 먼저 프로젝트에 정의된 CMakeLists.txt 스크립트를 이용해서 빌드 configuration을 진행합니다. 결과물은 하위의 build 디렉토리에 생성됩니다.
 
@@ -446,7 +482,7 @@ $ cmake --build build --parallel
 [100%] Built target test_default
 ```
 
-3. 이제 직접 유닛 테스트 및 샘플 애플리케이션을 실행할 수 있습니다. 생성된 실행파일들에는 `rpath` 정보가 모두 삽입되어 있습니다.
+3. 생성된 실행 파일들에는 `rpath` 정보가 모두 삽입되어 있기 때문에, 직접 유닛 테스트 및 샘플 애플리케이션을 실행할 수 있습니다.
 
 ```sh
 $ cd build && make test && cd -
@@ -487,8 +523,10 @@ $ DESTDIR=out cmake --install build
 
 macOS에서 사용되는 Shared library는 `.dylib` 형태의 파일 이름을 가지고 있습니다. Linux와 유사한 점들이 많지만, 몇 가지 차이점이 있습니다.
 
+##### Linux와 유사한 점
+
 1. 파일 확장자: `.so` 대신 `.dylib`를 사용합니다.
-2. 버전 관리: Linux와 유사하게 symbolic link를 사용하지만, 형식이 약간 다릅니다.
+2. 버전 관리: Linux와 유사하게 symbolic link를 사용하지만, 확장자가 다르기 때문에 형태가 약간 다릅니다.
 
 ```sh
 libaln.0.dylib -> libaln.0.1.0.dylib
@@ -496,20 +534,258 @@ libaln.dylib -> libaln.0.dylib
 libaln.0.1.0.dylib
 ```
 
-3. install_name: macOS는 `install_name` 이라는 개념을 사용하여 라이브러리의 위치를 지정합니다. 이는 Linux의 `rpath`와 유사한 역할을 합니다.
-4. Symbol visibility: macOS도 Symbol visibility를 지원하며, 사용 방법은 Linux와 거의 동일합니다.
+##### 다른 점
+
+macOS에도 `rpath`와 유사한 개념이 존재하지만 이를 설정하고 확인하는 방법이 조금 다릅니다. 아래에서 다음 항목들에 대해 알아보겠습니다.
+
+* `@executable_path`
+* `@loader_path`
+* `@rpath`
+
+아래의 도구들도 같이 사용되며, 설명에 있는 예제를 참고하면 이해하는 데 도움이 될 것입니다.
+
+* `install_name_tool` - change dynamic shared library install names
+* `otool` - object file displaying tool
+
+##### @executable_path
+
+Linux와 다르게 macOS에는 `@executable_path`라는 옵션이 존재합니다. 간단한 예제를 통해 확인해 보겠습니다.
+
+```c
+// get_num.h
+int get_num();
+
+// get_num.c
+int get_num() { return 1; }
+
+// main.c
+#include "get_num.h"
+
+int main() { return get_num(); }
+```
+
+컴파일 및 실행:
+
+```sh
+gcc -dynamiclib -o libget_num.dylib get_num.c
+gcc -o main main.c -L . -lget_num
+./main
+```
+
+Linux에서는 `LD_LIBRARY_PATH` 등을 설정해야 동작했는데, macOS에서는 정상적으로 실행됩니다. `otool`로 확인해보면 아무런 경로 정보 없이 라이브러리 파일 이름(실제로는 `LC_ID_DYLIB` 항목에 설정된 이름)이 그대로 적용된 것을 확인할 수 있습니다.
+
+```sh
+$ otool -L libget_num.dylib
+libget_num.dylib:
+        libget_num.dylib (compatibility version 0.0.0, current version 0.0.0)
+        /usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1345.120.2)
+
+$ otool -L main
+main:
+        libget_num.dylib (compatibility version 0.0.0, current version 0.0.0)
+        /usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1345.120.2)
+```
+
+그러나, 아래와 같이 다른 디렉토리에서 실행하면 실행할 수 없다는 에러가 발생합니다.
+
+```sh
+$ mkdir sub && cd sub
+$ ../main
+dyld[27832]: Library not loaded: libget_num.dylib
+  Referenced from: <EFBFA0E2-6711-3629-A8A8-C5CB8BB113A8> /Volumes/work/git/my/aln/mac/main
+  Reason: tried: 'libget_num.dylib' (no such file), ...
+[1]    27832 abort      ../main
+```
+
+이 때 `install_name_tool`을 이용해 `@executable_path`를 적용하면 실행할 수 있게 만들 수 있습니다.
+
+```sh
+$ install_name_tool -change libget_num.dylib @executable_path/libget_num.dylib main
+
+$ otool -L main
+main:
+        @executable_path/libget_num.dylib (compatibility version 0.0.0, current version 0.0.0)
+        /usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1345.120.2)
+
+$ cd sub
+$ ../main
+```
+
+`main` 실행파일에서 `libget_num.dylib`를 찾을 때, `@executable_path`가 적용되어 있기 때문에, `main`이 실행된 경로에서 `libget_num.dylib`를 찾게 됩니다. 따라서, 하위 디렉토리에서 `main`을 실행했어도 `main` 애플리케이션이 위치하는 디렉토리에 `libget_num.dylib`이 같이 존재하기 때문에 정상적으로 라이브러리를 찾아서 실행됩니다.
+
+##### @loader_path
+
+위의 예제 코드를 조금 변경해서 라이브러리(`libget_num.dylib`)가 다른 라이브러리(`libget_even_num.dylib`)에 대해 의존성을 가지도록 수정해보겠습니다.
+
+```c
+// get_even_num.h
+int get_even_num();
+
+// get_even_num.c
+int get_even_num() { return 2; }
+
+// get_num.h
+int get_num();
+
+// get_num.c
+#include "get_even_num.h"
+int get_num() { return get_even_num(); }
+
+// main.c
+#include "get_num.h"
+int main() { return get_num(); }
+```
+
+컴파일 및 실행: `libget_even_num.dylib` -> `libget_num.dylib` -> `main`
+
+```sh
+gcc -dynamiclib -o libget_even_num.dylib get_even_num.c
+gcc -dynamiclib -o libget_num.dylib get_num.c -L. -lget_even_num
+gcc -o main main.c -L . -lget_num
+./main
+```
+
+이번에도 정상적으로 실행이 됩니다. 그러나, 하위 디렉토리에서 실행할 경우 `@executable_path`를 설정했음에도 정상적으로 실행되지 않습니다.
+
+```sh
+$ install_name_tool -change libget_num.dylib @executable_path/libget_num.dylib main
+
+$ otool -L main
+main:
+        @executable_path/libget_num.dylib (compatibility version 0.0.0, current version 0.0.0)
+        /usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1345.120.2)
+
+$ mkdir sub && cd sub
+$ ../main
+dyld[38258]: Library not loaded: libget_even_num.dylib
+  Referenced from: <4CCFE945-934C-38A9-AF72-19E2BB273789> /Volumes/work/git/my/aln/mac/libget_num.dylib
+  Reason: tried: 'libget_even_num.dylib' (no such file)
+[1]    38258 abort      ../main
+```
+
+그 이유는 `main`에서 의존하고 있는 `libget_num.dylib`는 `@executable_path`를 통해 정상적으로 찾을 수 있지만, `libget_num.dylib`가 의존하고 있는 `libget_even_num.dylib`는 찾을 수 없기 때문입니다.
+
+```sh
+$ otool -L libget_num.dylib
+libget_num.dylib:
+        libget_num.dylib (compatibility version 0.0.0, current version 0.0.0)
+        libget_even_num.dylib (compatibility version 0.0.0, current version 0.0.0)
+        /usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1345.120.2)
+
+$ otool -L libget_even_num.dylib
+libget_even_num.dylib:
+        libget_even_num.dylib (compatibility version 0.0.0, current version 0.0.0)
+        /usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1345.120.2)
+```
+
+이 때 `install_name_tool`을 이용해 `libget_num.dylib` 라이브러리에 `@loader_path`를 적용하면 실행할 수 있게 만들 수 있습니다.
+
+```sh
+$ install_name_tool -change libget_even_num.dylib @loader_path/libget_even_num.dylib libget_num.dylib
+
+$ otool -L libget_num.dylib
+libget_num.dylib:
+        libget_num.dylib (compatibility version 0.0.0, current version 0.0.0)
+        @loader_path/libget_even_num.dylib (compatibility version 0.0.0, current version 0.0.0)
+        /usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1345.120.2)
+```
+
+##### @rpath
+
+Linux와 유사하게 macOS에서도 `rpath` 정보를 추가할 수 있습니다.
+
+```sh
+$ gcc -dynamiclib -o libget_even_num.dylib get_even_num.c -install_name @rpath/libget_even_num.dylib
+
+$ otool -L libget_even_num.dylib
+libget_even_num.dylib:
+        @rpath/libget_even_num.dylib (compatibility version 0.0.0, current version 0.0.0)
+        /usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1345.120.2)
+
+# libget_num.dylib에서 의존하는 libget_even_num.dylib 라이브러리를 찾을때 사용할 rpath 정보를 추가
+$ gcc -dynamiclib -o libget_num.dylib get_num.c -install_name @rpath/libget_num.dylib -L. -Wl,-rpath,$PWD -lget_even_num
+
+$ otool -L libget_num.dylib
+libget_num.dylib:
+        @rpath/libget_num.dylib (compatibility version 0.0.0, current version 0.0.0)
+        @rpath/libget_even_num.dylib (compatibility version 0.0.0, current version 0.0.0)
+        /usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1345.120.2)
+
+# otool로 확인해보면 LC_RPATH 항목이 추가된 것을 확인할 수 있습니다.
+$ otool -l libget_num.dylib
+...
+Load command 13
+          cmd LC_RPATH
+      cmdsize 48
+         path /Volumes/work/git/my/aln/mac (offset 12)
+...
+
+# 실행파일에도 rpath를 설정합니다.
+$ gcc -o main main.c -L. -Wl,-rpath,$PWD -lget_num
+```
+
+이제 실행해보면 현재 디렉토리 뿐만 아니라 다른 디렉토리에서도 별다른 설정없이 정상적으로 실행되는 것을 확인할 수 있습니다.
+
+```sh
+./main
+
+mkdir sub && cd sub
+../main
+```
 
 #### Windows
 
 Windows의 동적 라이브러리는 Linux나 macOS와 몇 가지 중요한 차이점이 있습니다:
 
 1. 파일 확장자: `.dll`(Dynamic-Link Library)을 사용합니다.
-2. 버전 관리: Windows는 symbolic link를 사용하지 않습니다. 대신, 버전 정보를 파일 내부에 포함시킵니다.
+2. Windows는 일반적으로 symbolic link와 파일명을 통한 버전 관리를 사용하지 않습니다.
 3. Import Library: Windows에서는 `.dll` 파일과 함께 `.lib` 파일(import library)을 제공합니다. 이 파일은 컴파일 시에 사용됩니다.
 4. Symbol Export/Import: Windows에서는 `__declspec(dllexport)` 와 `__declspec(dllimport)`를 사용하여 심볼의 가시성을 제어합니다.
 
+3번과 4번이 가장 큰 차이점인데, 하나씩 살펴보겠습니다.
+
+##### dll / lib
+
+Linux와 macOS에서는 크게 2가지 종류로 라이브러리를 구분할 수 있었습니다.
+
+* Static library (`.a`)
+* Shared library (`.so`, `.dylib`)
+
+Static library의 경우 가져다 사용하는 애플리케이션에 같이 포함되어 빌드 및 배포되고, Shared library의 경우는 빌드할때 링크만 되고 별개로 배포됩니다. 따라서 애플리케이션에서 Shared library로만 사용할 경우 라이브러리 배포 시 `.a` 파일을 같이 배포할 필요가 없습니다.
+
+하지만, Windows에서는 `.lib` 파일이 Static library 역할도 하지만 `.dll`에 대한 Import library 역할도 같이 수행합니다. Import Library는 DLL의 함수를 호출하는 데 필요한 정보를 포함하고 있어, 링커가 이를 사용하여 애플리케이션과 DLL을 연결합니다.
+
+따라서 `.dll` 파일만 있어도 실행할 때는 문제가 없지만, 빌드할 때는 `.lib` 파일이 있어야 애플리케이션을 정상적으로 빌드할 수 있습니다.
+
+Linux와 macOS에서는 라이브러리를 찾을 때 rpath와 같은 방법을 사용해서 경로를 지정할 수 있었습니다. 하지만, Windows는 직접적인 rpath 개념은 없습니다. 실행 파일과 라이브러리(`.dll`)가 같은 경로에 있거나, `PATH` 환경 변수로 지정된 경로에 라이브러리가 있으면 라이브러리를 찾을 수 있습니다.
+
+##### dllexport / dllimport
+
+다음으로 살펴볼 특징은 Linux와 macOS에는 없는 개념이라서 조금 특이합니다. Windows에서는 함수를 정의할 때 이 함수가 DLL로 제공하기 위해 내보낼 목적인지, DLL에서 제공한 함수를 사용하기 위해 가져오는 목적인지 구분해서 알려줘야 합니다.
+
+DLL로 만들어서 내보낼 때:
+
 ```c
-#ifdef BUILD_DLL
+// get_num.h
+__declspec(dllexport) int get_num();
+
+// get_num.c
+int get_num() { return 0; }
+```
+
+DLL에서 제공하는 함수를 가져와서 사용할 때:
+
+```c
+// my_app.c
+__declspec(dllimport) int get_num();
+
+int main() { return get_num(); }
+```
+
+dllexport, dllimport용으로 헤더파일을 두벌씩 만들어서 사용하는 것은 너무 비효율적이라서 일반적으로 아래와 같이 매크로를 통해 자동 적용되는 방식을 사용합니다. DLL을 만들 때에는 `ALN_LIBRARY_BUILD` 매크로를 활성화시키고 그 외의 경우에는 비활성화 시키는 방식으로 활용할 수 있습니다.
+
+```c
+#ifdef ALN_LIBRARY_BUILD
 #define ALN_API __declspec(dllexport)
 #else
 #define ALN_API __declspec(dllimport)
@@ -518,4 +794,22 @@ Windows의 동적 라이브러리는 Linux나 macOS와 몇 가지 중요한 차�
 ALN_API int aln_foo_draw();
 ```
 
-5. DLL 검색 경로: Windows는 특정 순서로 DLL을 검색합니다. 이는 Linux의 rpath와는 다른 방식으로 작동합니다.
+Linux와 Windows를 모두 고려하면 아래와 같이 매크로를 더 확장할 수 있습니다.
+
+```c
+#if defined(_WIN32)
+#define ALN_API_EXPORT __declspec(dllexport)
+#define ALN_API_IMPORT __declspec(dllimport)
+#else
+#define ALN_API_EXPORT __attribute__((visibility("default")))
+#define ALN_API_IMPORT
+#endif
+
+#ifdef ALN_LIBRARY_BUILD
+#define ALN_API ALN_API_EXPORT
+#else
+#define ALN_API ALN_API_IMPORT
+#endif
+```
+
+지금까지 라이브러리의 구성 요소와 각 플랫폼별 특성에 대해 알아보았습니다. 이제 라이브러리를 각 플랫폼에서 쉽게 사용할 수 있도록 배포하는 방법에 대해 알아보겠습니다.
