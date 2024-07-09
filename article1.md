@@ -550,7 +550,7 @@ sudo dpkg -i aln_0.1.0_arm64.deb libaln0_0.1.0_arm64.deb
 sudo dpkg -r aln libaln0
 ```
 
-## gbp (git-buildpackage)
+### gbp (git-buildpackage)
 
 `gbp`는 이름에서 알 수 있듯이 `dpkg-buildpackage`와 Git 리포지토리를 통합한 패키지 빌드 툴입니다. git tag, branch 등과 연계해서 더 강력하게 패키징 작업을 진행할 수 있고, 소스 수정 후 커밋을 만들지 않은 상태에서 `gbp buildpackage` 명령을 실행하면 수정된 파일을 알려주면서 빌드 에러가 발생하기 때문에 실수를 줄여줄 수 있습니다.
 
@@ -562,7 +562,7 @@ gbp buildpackage -uc -us
 
 자세한 옵션 및 사용법은 <https://honk.sigxcpu.org/piki/projects/git-buildpackage/> 홈페이지를 참고 바랍니다.
 
-## sbuild
+### sbuild
 
 ## 배포
 
