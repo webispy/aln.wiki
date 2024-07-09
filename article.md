@@ -1,6 +1,6 @@
 Contents
 * [샘플 C 라이브러리 작성 및 라이브러리로서 갖춰야 할 요소들](article0)
-* Ubuntu Linux에 deb 패키지로 배포하기
+* [Ubuntu Linux에 deb 패키지로 배포하기](article1)
 * Fedora Linux에 rpm 패키지로 배포하기
 * macOS에 Homebrew TAP을 통해 배포하기
 * Windows에 vcpkg custom registry를 통해 배포하기
