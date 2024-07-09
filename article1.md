@@ -482,7 +482,87 @@ cp -a packaging/focal debian
 ...패키징 명령...
 ```
 
-## 패키징 도구
+## 패키지 도구
+
+### dpkg
+
+`deb` 패키지는 `dpkg` 도구를 이용해 설치, 제거 및 패키지 목록 확인 등을 할 수 있습니다. 앞부분에서 사용한 `apt` 명령을 통해 패키지 설치(`apt install`)를 진행할 경우 경우 네트워크를 통해 필요한 패키지를 다운로드 받은 후 내부적으로 `dpkg` 명령을 통해 실제로 패키지를 설치하게 됩니다.
+
+```sh
+dpkg -i package.deb : 패키지 설치
+dpkg -r package     : 패키지 제거
+dpkg -l             : 설치된 전체 패키지 목록 확인
+dpkg -s package     : 패키지 정보 확인 (설치된 패키지 이름 기반)
+dpkg -I package.deb : 패키지 정보 확인 (패키지 파일명 기반)
+dpkg -L package     : 패키지에 포함된 파일 목록 확인 (설치된 패키지 이름 기반)
+dpkg -c package.deb : 패키지에 포함된 파일 목록 확인 (패키지 파일명 기반)
+```
+
+### dpkg-buildpackage
+
+`dpkg-buildpackage`는 deb 패키지를 빌드하기 위한 기본 도구입니다. 소스 패키지를 가져와서 바이너리 패키지를 생성합니다. 주로 개발 환경에서 직접 빌드할 때 사용되는데, 현재 시스템 환경에서 바로 패키지를 빌드하기 때문에 빠르게 패키지를 만들 수 있습니다.
+
+하지만, 내 시스템에서는 정상적으로 패키지 빌드에 성공했어도 다른 사람의 시스템 환경에서 똑같이 빌드가 성공한다고 보장할 수 없습니다. 각 시스템마다 설치된 패키지들이 다르기 때문입니다.
+
+때문에, 정식으로 패키징 작업을 진행하기 전에 빠르게 패키징 테스트 목적으로 사용하기에 적합한 도구입니다.
+
+ALN 기준으로 패키지 빌드하는 방법은 아래와 같습니다.
+
+```sh
+# 소스 다운로드
+git clone https://github.com/webispy/aln.git
+cd aln
+
+# debian 패키지 디렉토리 준비 (from packaging/jammy, packaging/focal)
+DIST_NAME=$(lsb_release -c | awk '{print $2}')
+cp -a packaging/$DIST_NAME debian
+
+# 패키지 빌드 (서명 없이 빌드)
+#  -uc: unsigned .buildinfo and .changes file.
+#  -us: unsigned source package.
+dpkg-buildpackage -uc -us
+```
+
+패키지들은 `dpkg-buildpackage` 명령으로 패키징을 수행한 디렉토리의 상위 디렉토리엥 생성됩니다.
+
+```sh
+$ cd ..
+$ ls
+aln
+aln-dbg_0.1.0_arm64.deb
+aln_0.1.0.dsc
+aln_0.1.0.tar.gz
+aln_0.1.0_arm64.buildinfo
+aln_0.1.0_arm64.changes
+aln_0.1.0_arm64.deb
+libaln-dev_0.1.0_arm64.deb
+libaln0-dbg_0.1.0_arm64.deb
+libaln0_0.1.0_arm64.deb
+```
+
+이제 `dpkg` 명령으로 ALN 패키지를 시스템에 설치 및 삭제할 수 있습니다. 단, `dpkg` 명령은 의존성 패키지에 대해 자동으로 해결해주지 않기 때문에 설치 시 의존성 패키지 파일들도 같이 나열해 주어야 정상적으로 설치됩니다.
+
+```sh
+# 설치
+sudo dpkg -i aln_0.1.0_arm64.deb libaln0_0.1.0_arm64.deb
+
+# 삭제
+sudo dpkg -r aln libaln0
+```
+
+## gbp (git-buildpackage)
+
+`gbp`는 이름에서 알 수 있듯이 `dpkg-buildpackage`와 Git 리포지토리를 통합한 패키지 빌드 툴입니다. git tag, branch 등과 연계해서 더 강력하게 패키징 작업을 진행할 수 있고, 소스 수정 후 커밋을 만들지 않은 상태에서 `gbp buildpackage` 명령을 실행하면 수정된 파일을 알려주면서 빌드 에러가 발생하기 때문에 실수를 줄여줄 수 있습니다.
+
+빌드 옵션은 `dpkg-buildpackage`와 동일하기 때문에, 아래와 같이 명령을 실행하면 패키지를 생성할 수 있습니다.
+
+```sh
+gbp buildpackage -uc -us
+```
+
+자세한 옵션 및 사용법은 <https://honk.sigxcpu.org/piki/projects/git-buildpackage/> 홈페이지를 참고 바랍니다.
+
+## sbuild
 
 ## 배포
 
