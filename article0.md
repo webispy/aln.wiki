@@ -83,6 +83,15 @@ $ gcc -o a.out test.c `pkg-config --cflags --libs xdmcp`
 
 xdmcp 라이브러리 하나만 사용하는 예제라 `pkg-config` 없이 직접 컴파일 옵션을 넣는 것이 더 간단해 보일 수 있지만, 사용하는 라이브러리 갯수가 늘어나게 되면 큰 힘을 발휘하게 됩니다.
 
+아래는 예제 라이브러리인 ALN에서 제공하는 `aln.pc` 파일에 대한 pkg-config 결과입니다.
+
+```sh
+$ pkg-config --cflags --libs aln.pc
+-I/usr/include/aln -I/usr/include/glib-2.0 -I/usr/lib/aarch64-linux-gnu/glib-2.0/include -laln -lglib-2.0
+```
+
+`aln.pc`에 정의된 의존성 정보(`Requires:`)를 참조해서 의존성 라이브러리인 glib에 대한 빌드 옵션까지 한번에 결과로 출력된 것을 확인할 수 있습니다.
+
 ##### API 문서
 
 위에서 언급한 헤더 파일, 라이브러리 파일, pkg-config 파일 등 라이브러리에서 제공해야 하는 기본 구성 요소들 외에도 API 문서가 있다면 더욱 좋습니다. 많은 개발자들이 문서화를 귀찮아하지만, API를 작성할 때 Doxygen 형태로 주석을 추가해 놓으면 문서 작업도 큰 노력 없이 어느 정도 대응이 가능합니다.
