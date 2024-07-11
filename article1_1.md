@@ -111,7 +111,7 @@ Get:19 https://webispy.github.io/aln/ubuntu jammy/main amd64 Packages
 
 출력되는 로그를 확인해보면 새로 추가한 위 URL에서 패키지 정보를 정상적으로 가져오는 것을 확인할 수 있습니다.
 
-이제 아래 명령으로 패키치를 설치 및 삭제할 수 있습니다.
+이제 아래 명령으로 패키지를 설치 및 삭제할 수 있습니다.
 
 ```sh
 sudo apt install aln libaln-dev
@@ -152,7 +152,7 @@ You selected this USER-ID:
 
 Change (N)ame, (E)mail, or (O)kay/(Q)uit? O
 ...
-passwod: ...
+password: ...
 ...
 
 public and secret key created and signed.
