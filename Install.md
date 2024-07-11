@@ -4,12 +4,26 @@
 
 Supports the following versions:
 
+* 24.04 (Noble Numbat) - amd64
+* 24.04 (Noble Numbat) - arm64
+* 24.04 (Noble Numbat) - armhf
 * 22.04 (Jammy Jellyfish) - amd64
 * 22.04 (Jammy Jellyfish) - arm64
 * 22.04 (Jammy Jellyfish) - armhf
 * 20.04 (Focal Fossa) - amd64
 * 20.04 (Focal Fossa) - arm64
 * 20.04 (Focal Fossa) - armhf
+
+### Ubuntu 24.04 (Noble)
+
+Create the `/etc/apt/sources.list.d/aln.list` file with following content:
+
+    deb [trusted=yes] https://webispy.github.io/aln/ubuntu/ noble main
+
+Install
+
+    sudo apt update
+    sudo apt install aln libaln-dev
 
 ### Ubuntu 22.04 (Jammy)
 
