@@ -194,28 +194,30 @@ package (version) distribution; urgency=urgency
 ALN 예제로 작성하면 아래와 같습니다.
 
 ```c
-aln (0.1.0) jammy; urgency=medium
+aln (0.1.0~jammy) jammy; urgency=medium
 
   * Initial release.
 
  -- Inho Oh <webispy@gmail.com>  Tue, 02 Jul 2024 00:00:00 +0900
 ```
 
-새로운 버전을 배포하거나 리비전을 올릴 경우 기존파일의 윗부분에 내용을 추가하면 됩니다.
+새로운 버전을 배포하거나 리비전을 올릴 경우 기존파일의 윗부분에 내용을 추가하면 됩니다. `vi`와 같은 편집기로 직접 수정을 하거나 `dch`와 같은 changelog 작성 도구를 이용하면 됩니다.
 
 ```c
-aln (0.1.0-1) jammy; urgency=medium
+aln (0.1.0-1~jammy) jammy; urgency=medium
 
   * Fix typo in debian/control
 
  -- Inho Oh <webispy@gmail.com>  Tue, 02 Jul 2024 09:00:00 +0900
 
-aln (0.1.0) jammy; urgency=medium
+aln (0.1.0~jammy) jammy; urgency=medium
 
   * Initial release.
 
  -- Inho Oh <webispy@gmail.com>  Tue, 02 Jul 2024 00:00:00 +0900
 ```
+
+버전명에 `~jammy`와 같이 배포판 이름을 추가하는 이유는 PPA(Personal Package Archive)에 각 배포판(focal, jammy, noble 등)용 패키지를 추가로 업로드할 때 소스 압축파일의 이름(예: `aln_0.1.0.tar.gz`)이 동일하여 발생할 수 있는 업로드 실패(Reject)를 방지하기 위해서입니다. PPA를 통해 배포할 계획이 없다면 추가하지 않아도 됩니다.
 
 ### control
 
@@ -471,7 +473,8 @@ ALN의 경우, `packaging` 디렉토리 아래에 버전별로 `debian` 역할�
 ├── include
 ├── packaging
 │   ├── focal : control, rules, ...
-│   └── jammy : control, rules, ...
+│   ├── jammy : control, rules, ...
+│   └── noble : control, rules, ...
 └── src
 ```
 
@@ -534,22 +537,22 @@ dpkg-buildpackage -uc -us
 $ cd ..
 $ ls
 aln # -> 소스 디렉토리
-aln-dbg_0.1.0_arm64.deb
-aln_0.1.0.dsc
-aln_0.1.0.tar.gz
-aln_0.1.0_arm64.buildinfo
-aln_0.1.0_arm64.changes
-aln_0.1.0_arm64.deb
-libaln-dev_0.1.0_arm64.deb
-libaln0-dbg_0.1.0_arm64.deb
-libaln0_0.1.0_arm64.deb
+aln-dbg_0.1.0~jammy_arm64.deb
+aln_0.1.0~jammy.dsc
+aln_0.1.0~jammy.tar.gz
+aln_0.1.0~jammy_arm64.buildinfo
+aln_0.1.0~jammy_arm64.changes
+aln_0.1.0~jammy_arm64.deb
+libaln-dev_0.1.0~jammy_arm64.deb
+libaln0-dbg_0.1.0~jammy_arm64.deb
+libaln0_0.1.0~jammy_arm64.deb
 ```
 
 이제 `dpkg` 명령으로 ALN 패키지를 시스템에 설치 및 삭제할 수 있습니다. 단, `dpkg` 명령은 의존성 패키지에 대해 자동으로 해결해주지 않기 때문에 설치 시 의존성 패키지 파일들도 같이 나열해 주어야 정상적으로 설치됩니다.
 
 ```sh
 # 설치
-sudo dpkg -i aln_0.1.0_arm64.deb libaln0_0.1.0_arm64.deb
+sudo dpkg -i aln_0.1.0~jammy_arm64.deb libaln0_0.1.0~jammy_arm64.deb
 
 # 삭제
 sudo dpkg -r aln libaln0
