@@ -310,26 +310,26 @@ $ debuild -S -I.git
 
 ```sh
 $ ls
-aln_0.1.0.dsc
-aln_0.1.0.tar.gz
-aln_0.1.0_source.build
-aln_0.1.0_source.buildinfo
-aln_0.1.0_source.changes
+aln_0.1.0~jammy.dsc
+aln_0.1.0~jammy.tar.gz
+aln_0.1.0~jammy_source.build
+aln_0.1.0~jammy_source.buildinfo
+aln_0.1.0~jammy_source.changes
 ```
 
-이제 `dput` 명령으로 PPA에 패키지를 업로드 합니다. `aln_0.1.0_source.changes` 파일을 지정하면 관련된 파일들이 모두 자동으로 업로드 됩니다.
+이제 `dput` 명령으로 PPA에 패키지를 업로드 합니다. `aln_0.1.0~jammy_source.changes` 파일을 지정하면 관련된 파일들이 모두 자동으로 업로드 됩니다.
 
 ```sh
-$ dput ppa:webispy/aln aln_0.1.0_source.changes
+$ dput ppa:webispy/aln aln_0.1.0~jammy_source.changes
 Checking signature on .changes
-gpg: /home/parallels/git/my/aln_0.1.0_source.changes: Valid signature from 90ABCDEF12345678
+gpg: /home/parallels/git/my/aln_0.1.0~jammy_source.changes: Valid signature from 90ABCDEF12345678
 Checking signature on .dsc
-gpg: /home/parallels/git/my/aln_0.1.0.dsc: Valid signature from 90ABCDEF12345678
+gpg: /home/parallels/git/my/aln_0.1.0~jammy.dsc: Valid signature from 90ABCDEF12345678
 Uploading to ppa (via ftp to ppa.launchpad.net):
-  Uploading aln_0.1.0.dsc: done.
-  Uploading aln_0.1.0.tar.gz: done.
-  Uploading aln_0.1.0_source.buildinfo: done.
-  Uploading aln_0.1.0_source.changes: done.
+  Uploading aln_0.1.0~jammy.dsc: done.
+  Uploading aln_0.1.0~jammy.tar.gz: done.
+  Uploading aln_0.1.0~jammy_source.buildinfo: done.
+  Uploading aln_0.1.0~jammy_source.changes: done.
 Successfully uploaded packages.
 ```
 
