@@ -726,3 +726,9 @@ user: sbuild -c jammy-amd64
 
 ALN에서는 Github Action을 통해 CI/CD를 사용하는데, Runner 안에서 tmpfs를 설정하여 사용하고 있습니다.
 자세한 내용은 ALN의 Github Action 스크립트(<https://github.com/webispy/aln/blob/master/.github/workflows/ci.yaml>)를 참고 바랍니다.
+
+## 마무리
+
+지금까지 deb 패키지를 만드는 과정에 대해 알아보았습니다. deb 패키징은 처음에는 복잡해 보일 수 있지만, 각 단계를 이해하고 실습해보면 충분히 익힐 수 있는 과정입니다. 이 글을 참고하여 직접 패키지를 만들어보는 것도 좋은 경험이 될 것입니다.
+
+다음 글에서는 만들어진 deb 패키지를 사용자들에게 효과적으로 배포하는 방법에 대해 알아보겠습니다. 자체 apt 저장소 구축, PPA(Personal Package Archive)를 이용한 배포, 그리고 패키지 서명 등 배포 과정에서 고려해야 할 중요한 사항들을 다룰 예정입니다.
