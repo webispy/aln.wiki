@@ -18,11 +18,11 @@
 
 ```sh
 $ ls
-aln_0.1.0_amd64.deb
-aln-dbg_0.1.0_amd64.deb
-libaln0_0.1.0_amd64.deb
-libaln0-dbg_0.1.0_amd64.deb
-libaln-dev_0.1.0_amd64.deb
+aln_0.1.0~jammy_amd64.deb
+aln-dbg_0.1.0~jammy_amd64.deb
+libaln0_0.1.0~jammy_amd64.deb
+libaln0-dbg_0.1.0~jammy_amd64.deb
+libaln-dev_0.1.0~jammy_amd64.deb
 
 $ dpkg-scanpackages . > Packages
 ```
