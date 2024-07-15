@@ -382,6 +382,14 @@ Change details 화면에서 스크롤를 내리면 Processors 섹션이 있습�
 
 ![Change details](ppa_19_change_processors.png)
 
+`packaging/noble`, `packaging/jammy`, `packaging/focal` 디렉토리를 각각 `debian` 디렉토리로 복사한 후 PPA에 업로드를 완료하면, 아래와 같이 각 배포판별 패키지가 패키지 목록에 정상적으로 나타나는 것을 확인할 수 있습니다.
+
+![Package list](ppa_20_pkg_dist_list.png)
+
+목록에 있는 패키지 하나를 선택해서 세부 내용을 확인해보면 위의 Processors에서 선택한 amd64, arm64 그리고 armhf 항목에 맞게 패키지가 추가로 빌드된 것을 확인할 수 있습니다. (i386은 PPA 관리자에 의해 제한된 것으로 보입니다.)
+
+![Package details](ppa_21_pkg_detail.png)
+
 지금까지 별도 웹 서버를 통한 배포와 PPA를 통한 배포, 이렇게 두 가지 방법에 대해 소개해 드렸습니다. 두 방법을 모두 활용하여 개발 버전은 CI/CD를 구축해 Github Pages로 패키지를 배포하고, 정식 릴리즈 버전은 PPA를 통해 배포하는 방식으로 적용하면 좋을 것 같습니다.
 
 이 글을 통해 deb 패키지를 만들고 배포하는 데 필요한 전반적인 과정을 이해하고, 자신이 개발한 소프트웨어를 더욱 쉽게 배포할 수 있기를 바랍니다.
