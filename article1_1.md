@@ -53,8 +53,12 @@ mkdir -p ubuntu/dists/jammy/main/{binary-amd64,binary-arm64,binary-armhf}
 각 배포판 버전에 맞게 빌드한 deb 패키지 파일들을 pool 디렉토리로 이동시킵니다:
 
 ```sh
+git clone https://github.com/webispy/aln.git
+
 # focal 배포판 용으로 패키지 빌드 수행
 cd aln
+git clean -dfx
+cp -a packaging/focal debian
 sbuild --chroot focal-amd64
 sbuild --chroot focal-amd64-armhf --host armhf
 sbuild --chroot focal-amd64-arm64 --host arm64
@@ -63,6 +67,8 @@ mv *.deb ubuntu/dists/focal/pool
 
 # jammy 배포판 용으로 패키지 빌드 수행
 cd aln
+git clean -dfx
+cp -a packaging/jammy debian
 sbuild --chroot jammy-amd64
 sbuild --chroot jammy-amd64-armhf --host armhf
 sbuild --chroot jammy-amd64-arm64 --host arm64
