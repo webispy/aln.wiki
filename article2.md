@@ -1,5 +1,34 @@
 # Fedora Linux에 RPM 패키지 배포하기
 
+목차
+
+* [패키지 파일](#패키지-파일)
+  * [RPM 파일 구성](#rpm-파일-구성)
+  * [RPM 파일 내용 확인 방법](#rpm-파일-내용-확인-방법)
+* [패키지 이름 규칙](#패키지-이름-규칙)
+* [패키지 정의하기](#패키지-정의하기)
+  * [스펙 파일의 구조](#스펙-파일의-구조)
+    * [Header](#header)
+    * [Description](#description)
+    * [Package](#package)
+    * [Prep](#prep)
+    * [Build](#build)
+    * [Install](#install)
+    * [Check](#check)
+    * [Files](#files)
+    * [Changelog](#changelog)
+* [패키지 도구](#패키지-도구)
+  * [rpm](#rpm)
+  * [rpm-build](#rpm-build)
+  * [mock](#mock)
+    * [mock 설정](#mock-설정)
+    * [mock을 이용한 패키지](#mock을-이용한-패키지)
+    * [mock troubleshooting](#mock-troubleshooting)
+* [배포하기](#배포하기)
+  * [createrepo](#createrepo)
+  * [/etc/yum.repos.d/aln.repo](#etcyumreposdalnrepo)
+* [마무리](#마무리)
+
 Fedora는 Red Hat이 후원하는 커뮤니티 기반의 오픈소스 운영 체제로, 6개월마다 새로운 버전을 출시하여 최신 소프트웨어와 혁신적인 기능을 빠르게 도입하는 것을 목표로 합니다. RPM(Red Hat Package Manager)은 이러한 소프트웨어를 관리하기 위해 사용되는 패키지 관리 시스템으로, 패키지의 설치, 업그레이드, 제거, 확인 등을 쉽게 수행할 수 있습니다.
 
 또한, RPM 패키지를 네트워크를 통해 사용할 수 있도록 YUM(Yellowdog Updater, Modified)과 DNF(Dandified YUM) 도구도 함께 사용됩니다.
