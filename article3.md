@@ -1,6 +1,6 @@
 # macOS에 Homebrew TAP을 통해 bottle 패키지 배포하기
 
-Homebrew는 macOS를 위한 오픈 소스 패키지 관리자로, 개발자들 사이에서 필수 도구로 자리잡았습니다. CLI 인터페이스를 통해 수많은 소프트웨어를 쉽게 설치, 업데이트, 관리할 수 있게 해주며, 의존성 문제도 자동으로 해결해줍니다. 이러한 편의성 덕분에 Homebrew는 macOS 사용자들, 특히 개발자들에게 없어서는 안 될 도구가 되었습니다.
+Homebrew는 macOS를 위한 오픈 소스 패키지 관리자로, 개발자들 사이에서 필수 도구로 자리 잡았습니다. CLI 인터페이스를 통해 수많은 소프트웨어를 쉽게 설치, 업데이트, 관리할 수 있게 해주며, 의존성 문제도 자동으로 해결해줍니다. 이러한 편의성 덕분에 Homebrew는 macOS 사용자들, 특히 개발자들에게 없어서는 안 될 도구가 되었습니다.
 
 이번 글에서는 이전에 소개한 ALN(Amazing Lucky Numbers) 라이브러리를 macOS용 Homebrew 패키지로 만들고, TAP을 통해 bottle로 배포하는 과정을 상세히 다루겠습니다. Formula 작성, bottle 빌드, TAP 저장소 설정, 그리고 최종적으로 사용자들이 쉽게 설치할 수 있도록 패키지를 배포하는 방법까지 단계별로 설명하겠습니다.
 
@@ -8,7 +8,7 @@ Homebrew는 macOS를 위한 오픈 소스 패키지 관리자로, 개발자들 �
 
 ### 용어
 
-Homebrew는 맥주 양조에서 영감을 받아 이름을 지었으며, 많은 용어들이 맥주 제조 과정과 관련이 있습니다. (실제로 `brew`로 패키지 설치 시 터미널에 맥주 아이콘이 표시됩니다.)
+Homebrew는 맥주 양조에서 영감을 받아 이름이 지어졌으며, 많은 용어들이 맥주 제조 과정과 관련이 있습니다. 실제로 `brew` 명령으로 패키지를 설치할 때 터미널에 맥주 아이콘이 표시됩니다.
 
 각 용어에 대해 Homebrew에서의 의미와 맥주 양조에서의 의미를 함께 설명하면 다음과 같습니다.
 
@@ -29,16 +29,14 @@ Homebrew는 맥주 양조에서 영감을 받아 이름을 지었으며, 많은 
 * **Bottle**: 미리 컴파일된 패키지 버전으로, 설치 시간을 크게 단축시킴
   * 맥주를 담아 판매하거나 보관하는 유리병
 
-Homebrew 기반의 패키지를 만들어서 배포하는 과정을 맥주 용어로 다시 설명하면
+Homebrew 기반의 패키지를 만들어서 배포하는 과정을 맥주 용어로 다시 설명하면 아래와 같습니다.
 
 1. 패키지 생성 스크립트 정의
    * 맥주 제조를 위한 재료와 방법을 기술한 레시피(Formula) 작성
 2. 패키지 빌드 및 저장소(Github Release)에 업로드
    * 맥주를 제조한 후 유리병(Bottle)에 담아 준비
 3. Github 저장소를 이용해 Tap 추가 및 패키지 설치
-   * 맥주 양조장(Tap)을 통해 맥주를 받아옴. 병으로 받거나(Bottle) 레시피(Formula)로 직접 제조
-
-이렇게 정리하면 Homebrew의 용어와 과정이 맥주 양조와 어떻게 연관되는지 더욱 명확하게 이해할 수 있습니다
+   * 맥주 양조장을 통해 맥주를 받아옴(Tap). 병으로 바로 받거나(Bottle) 레시피(Formula)로 직접 제조
 
 ### 디렉토리 구조
 
@@ -80,18 +78,21 @@ glib 패키지를 기준으로 어떻게 구성되는지 살펴보겠습니다. 
 그리고 각 파일들은 `/opt/homebrew`의 적절한 위치에 Symbolic link로 제공됩니다.
 
 ```sh
-$ cd /opt/homebrew/bin
-$ ls -l gdbus
-gdbus -> ../Cellar/glib/2.80.3/bin/gdbus
+$ ls -l /opt/homebrew/bin/gdbus
+/opt/homebrew/bin/gdbus -> ../Cellar/glib/2.80.3/bin/gdbus
 
-$ cd /opt/homebrew/lib
-$ ls -l libglib-2.0.dylib
-libglib-2.0.dylib -> ../Cellar/glib/2.80.3/lib/libglib-2.0.dylib
+$ ls -l /opt/homebrew/lib/libglib-2.0.dylib
+/opt/homebrew/lib/libglib-2.0.dylib -> ../Cellar/glib/2.80.3/lib/libglib-2.0.dylib
+
+$ ls -l /opt/homebrew/opt/glib
+/opt/homebrew/opt/glib -> ../Cellar/glib/2.80.3
 ```
 
 ### brew
 
 Homebrew 패키지는 `brew` 도구를 이용해 설치, 제거할 수 있으며, 설치된 패키지 목록도 확인할 수 있습니다.
+
+패키지 설치를 위한 기본적인 명령:
 
 ```sh
 brew install <패키지명>: 패키지 설치
@@ -101,7 +102,21 @@ brew upgrade: 설치된 모든 패키지 업그레이드
 brew list: 설치된 패키지 목록 확인
 brew search <검색어>: 패키지 검색
 brew info <패키지명>: 패키지 정보 확인
+brew tap <user/repo>: Tap 추가
+brew untap <tap>: Tap 제거
 ```
+
+Formula, Tap 등 패키지 작성을 위한 개발자 명령:
+
+```sh
+brew tap-new <user/repo>: Tap 생성
+brew create <URL>: Formula 생성
+brew edit <formula>: Formula 편집
+brew audit <formula>: Formula 문법 검사
+brew style <formula>: Formula style 가이드 검사
+```
+
+전체 명령에 대한 설명은 <https://docs.brew.sh/Manpage>를 참고 바랍니다. 개발자를 위한 명령은 <https://docs.brew.sh/Manpage#developer-commands>를 통해 더 쉽게 찾아볼 수 있습니다.
 
 ## 패키지 만들기
 
@@ -116,7 +131,7 @@ export HOMEBREW_NO_INSTALL_FROM_API=1
 brew tap --force homebrew/core
 ```
 
-이제 아래와 같이 `brew create` 명령으로 패키징에 사용할 ALN 소스 압축파일을 지정합니다.
+다음으로 아래와 같이 `brew create` 명령으로 패키징에 사용할 ALN 소스 압축파일을 지정합니다.
 
 ```sh
 $ brew create https://github.com/webispy/aln/archive/refs/tags/v0.1.1.tar.gz
@@ -163,7 +178,7 @@ class Aln < Formula
 end
 ```
 
-저장하고 편집기를 빠져나온 뒤, 아래와 같이 `brew edit aln` 명령을 입력하면 언제든지 다시 파일 내용을 수정할 수 있습니다.
+저장하고 편집기를 빠져나온 뒤, 아래와 같이 edit 명령을 입력하면 언제든지 다시 파일 내용을 수정할 수 있습니다.
 
 ```sh
 brew edit aln
@@ -171,7 +186,7 @@ brew edit aln
 
 이제 편집창에서 ALN 빌드에 맞게 수정해서 내용을 채워넣습니다. `homebrew-core` 저장소(<https://github.com/Homebrew/homebrew-core/tree/master/Formula>)를 참고하면 다양한 Formula 예제들을 참고할 수 있습니다.
 
-ALN은 CMake 기반의 빌드 시스템을 사용하기 때문에 이에 대한 의존성 및 빌드 명령들을 작성합니다. brew에서 CMake 빌드 시스템을 지원하기 때문에 CMake 옵션으로 `*std_cmake_args`을 사용하면 기본적인 값들이 자동으로 채워집니다.
+ALN은 CMake 기반의 빌드 시스템을 사용하기 때문에 이에 대한 의존성 및 빌드 명령들을 작성합니다. 참고로, Homebrew에서 CMake 빌드 시스템을 지원하기 때문에 CMake 옵션으로 `*std_cmake_args`을 사용하면 기본적인 값들이 자동으로 채워집니다.
 
 ```sh
 class Aln < Formula
@@ -203,7 +218,7 @@ class Aln < Formula
 end
 ```
 
-참고로, 소스 압축 파일에 대한 sha256 체크섬의 경우 `coreutils` 패키지 설치 후 아래와 같이 `sha256sum` 명령으로 값을 얻을 수 있습니다.
+소스 압축 파일에 대한 sha256 체크섬의 경우 `coreutils` 패키지 설치 후 아래와 같이 `sha256sum` 명령으로 값을 얻을 수 있습니다.
 
 ```sh
 $ brew install coreutils
@@ -261,7 +276,7 @@ Already downloaded: /Users/work/Library/Caches/Homebrew/downloads/f635cb07f35354
 🍺  /opt/homebrew/Cellar/glib/2.80.4: 526 files, 36.2MB
 ```
 
-`aln.rb` Formula에서 의존성 패키지로 정의한 cmake, glib을 자동으로 설치하고 aln에 대해 빌드 및 설치가 먼저 진행됩니다.
+`aln.rb` Formula에서 의존성 패키지로 정의한 `cmake`와 `glib` 패키지가 자동으로 설치된 후 aln에 대해 빌드 및 설치가 진행됩니다.
 
 ```sh
 ==> Installing aln
@@ -285,25 +300,25 @@ Already downloaded: /Users/work/Library/Caches/Homebrew/downloads/84606583aa38b5
 ==> No broken dependents found!
 ```
 
-빌드 및 설치가 문제없이 정상적 진행되었습니다. `brew uninstall aln`로 설치된 패키지 제거합니다.
+빌드 및 설치가 문제없이 완료되었습니다. 테스트가 끝났으니 `brew uninstall aln`로 설치된 패키지 제거합니다.
 
-지금까지 Formula 작성을 통해 기본적인 Homebrew 패키징에 대해 알아보았습니다. 이를 통해 패키지 관리자의 기본 구조와 작동 방식을 이해할 수 있었습니다. 하지만 실제 배포를 위해서는 몇 가지 단계가 더 필요합니다.
+이처럼 Formula 작성을 통해 기본적인 Homebrew 패키징 방법에 대해 알아보았으며, 기본 구조와 작동 방식을 이해할 수 있었습니다. 보다 자세한 내용은 <https://docs.brew.sh/Formula-Cookbook> 문서를 참고하시기 바랍니다.
 
-이어지는 내용에서는 Tap을 통해 Formula를 배포하는 방법을 살펴보겠습니다. 또한, Github Action과 연동하여 bottle을 자동으로 릴리즈하는 과정도 상세히 설명하겠습니다.
+실제 배포를 위해서는 몇 가지 추가 단계가 필요합니다. 이어지는 내용에서는 Tap을 통해 Formula를 배포하는 방법을 살펴보겠습니다. 또한, Github Actions를 사용하여 bottle을 자동으로 릴리즈하는 과정도 상세히 설명하겠습니다.
 
 ## Tap 배포하기
 
-Homebrew는 기본적으로 Github repository를 통해 Formula를 관리하고 있는데, 컴파일된 패키지의 경우 Github packages를 통해 배포하고 있고 <https://github.com/orgs/Homebrew/packages>에서 찾아볼 수 있습니다.
+Homebrew는 기본적으로 Github repository를 통해 Formula를 관리하고 있으며, 컴파일된 패키지는 Github packages를 통해 배포합니다. 자세한 내용은 <https://github.com/orgs/Homebrew/packages>에서 확인할 수 있습니다.
 
-위에서 `brew install`로 ALN 패키지를 설치할 때 의존성 패키지로 설치된 `cmake`를 예로 확인해 보면, 해당 패키지는 `homebrew-core`에서 제공하기 때문에 `core/cmake`라는 이름으로 패키지가 배포되어 있습니다. 따라서, <https://github.com/Homebrew/homebrew-core/pkgs/container/core%2Fcmake>에 들어가 보면 배포된 모든 버전을 확인해 볼 수 있습니다. (세부 내용은 버전 선택 후 `OS/Arch` 탭에서 확인 가능합니다)
+위에서 `brew install`로 ALN 패키지를 설치할 때 의존성 패키지로 설치된 `cmake`를 예로 들면, 해당 패키지는 `homebrew-core`에서 제공되기 때문에 `core/cmake`라는 이름으로 배포되어 있습니다. 따라서, <https://github.com/Homebrew/homebrew-core/pkgs/container/core%2Fcmake>에서 배포된 모든 버전을 확인해 볼 수 있습니다. 세부 내용은 버전 선택 후 `OS/Arch` 탭에서 확인 가능합니다
 
-또한, Tap을 위해서 Github release와 연계하여 각 패키지별 컴파일된 빌드 결과물인 bottle을 배포 및 다운로드 가능하도록 모든 Github action 스크립트를 자체적으로 제공해주고 있습니다.
+또한, Tap을 위해 Github release와 연계하여 각 패키지별로 컴파일된 빌드 결과물인 bottle을 배포 및 다운로드할 수 있도록 모든 Github Actions 스크립트를 자체적으로 제공하고 있습니다.
 
 ### Tap 배포를 위한 저장소 준비
 
-`brew tap-new <user/repo>` 명령 하나로 배포에 관련된 Github action 스크립트와 기본 git 저장소를 한번에 생성할 수 있습니다.
+`brew tap-new <user/repo>` 명령어 하나로 배포와 관련된 Github Actions 스크립트와 기본 Git 저장소를 한 번에 생성할 수 있습니다.
 
-`repo` 이름의 경우 `aln`이라고 입력하면 자동으로 이름 규칙에 따라 앞에 `homebrew-` 접두사가 추가됩니다. 따라서 실제 Github repo 이름은 `webispy/homebrew-aln` 이지만, Tap으로 사용할때는 `webispy/aln` 이라는 이름이 사용됩니다.
+`repo` 이름에 `aln`을 입력하면 자동으로 이름 규칙에 따라 앞에 `homebrew-` 접두사가 추가됩니다. 따라서 실제 Github 저장소 이름은 `webispy/homebrew-aln` 이지만, Tap으로 사용할 때는 `webispy/aln` 이라는 이름을 사용합니다.
 
 ```sh
 $ brew tap-new webispy/aln
@@ -323,7 +338,7 @@ To do so, label your PR as `pr-pull` and the workflow will be triggered.
 
 명령이 성공하면, `/opt/homebrew/Library/Taps/webispy/homebrew-aln` 디렉토리에 Git 저장소가 준비됩니다.
 
-이제 Github 홈페이지에서 `webispy/homebrew-aln` 이라는 비어있는 Repository를 생성한 뒤 위에서 생성된 파일들을 업로드 하면 됩니다. (개인적으로 `homebrew-aln` Repository를 이미 가지고 있기 때문에 테스트를 위해 `homebrew-haha`로 화면을 캡쳐하였으니 참고 바랍니다.)
+이제 Github 홈페이지에서 `webispy/homebrew-aln` 이라는 비어 있는 저장소를 생성한 뒤, 위에서 생성된 파일들을 업로드 하면 됩니다. (참고로, 개인적으로 `homebrew-aln` 저장소를 이미 가지고 있기 때문에 테스트를 위해 `homebrew-haha`로 화면을 캡쳐하였습니다.)
 
 ![Github - New repository](brew_01_github_new_repo.png)
 
@@ -353,7 +368,7 @@ git push -u origin main
 
 진행중인 workflow를 선택해서 세부 내용을 확인해보면, Jobs 항목에 3개 아이템이 있는 것을 확인할 수 있습니다.
 
-Github Action에서는 여러가지 빌드 실행 환경(Runner)를 제공해주고 있는데, `brew tap-new` 명령을 통해 생성된 스크립트에 따라 Ubuntu 22.04, macOS 13, macOS 14에 대해 빌드를 진행을 완료한 것을 확인할 수 있습니다.
+Github Actions에서는 여러가지 빌드 실행 환경(Runner)를 제공해주고 있는데, `brew tap-new` 명령을 통해 생성된 스크립트에 따라 Ubuntu 22.04, macOS 13, macOS 14에 대해 빌드를 진행을 완료한 것을 확인할 수 있습니다.
 
 참고로 Github Runner에서 제공하는 macOS 13 (Ventura) runner 경우 Intel Mac을 사용하고, macOS 14 (Sonoma) runner는 Apple Silicon Mac을 사용합니다. 따라서, Formula를 작성해서 업로드 하면 두가지 Architecture를 지원하는 컴파일된 패키지(bottle)를 생성할 수 있습니다.
 
