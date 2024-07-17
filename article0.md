@@ -1,5 +1,34 @@
 # 샘플 C 라이브러리를 다양한 운영체제의 각 패키징 시스템에 맞게 패키징하고 배포하기
 
+목차
+
+* [들어가며](#들어가며)
+* [샘플 C 라이브러리 작성 및 라이브러리로서 갖춰야 할 요소들](#샘플-c-라이브러리-작성-및-라이브러리로서-갖춰야-할-요소들)
+  * [ALN(Amazing Lucky Numbers) 라이브러리 소개](#alnamazing-lucky-numbers-라이브러리-소개)
+  * [라이브러리 구성 요소](#라이브러리-구성-요소)
+    * [필수 요소](#필수-요소)
+    * [추가 요소](#추가-요소)
+      * [빌드 정보 제공 (pkg-config 파일)](#빌드-정보-제공-pkg-config-파일)
+      * [API 문서](#api-문서)
+      * [샘플 프로그램](#샘플-프로그램)
+    * [ALN 구성 요소](#aln-구성-요소)
+* [멀티 플랫폼 지원을 위해 고려하기](#멀티-플랫폼-지원을-위해-고려하기)
+  * [플랫폼별 Shared library 특성](#플랫폼별-shared-library-특성)
+    * [Linux](#linux)
+      * [버전 및 SONAME](#버전-및-soname)
+      * [Symbol visibility](#symbol-visibility)
+      * [rpath](#rpath)
+    * [macOS](#macos)
+      * [Linux와 유사한 점](#linux와-유사한-점)
+      * [다른 점](#다른-점)
+      * [@executable\_path](#executable_path)
+      * [@loader\_path](#loader_path)
+      * [@rpath](#rpath-1)
+    * [Windows](#windows)
+      * [dll / lib](#dll--lib)
+      * [dllexport / dllimport](#dllexport--dllimport)
+* [마무리](#마무리)
+
 ## 들어가며
 
 C/C++ 라이브러리 개발자에게 크로스 플랫폼 지원은 중요한 과제입니다. 이 블로그 시리즈에서는 샘플 C 라이브러리를 만들고 여러 운영체제에 맞춰 패키징하고 배포하는 과정을 소개합니다.
