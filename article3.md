@@ -1,6 +1,6 @@
 # macOS에 Homebrew TAP을 통해 bottle 패키지 배포하기
 
-Homebrew는 macOS를 위한 오픈 소스 패키지 관리자로, 개발자들 사이에서 필수 도구로 자리 잡았습니다. CLI 인터페이스를 통해 수많은 소프트웨어를 쉽게 설치, 업데이트, 관리할 수 있게 해주며, 의존성 문제도 자동으로 해결해줍니다. 이러한 편의성 덕분에 Homebrew는 macOS 사용자들, 특히 개발자들에게 없어서는 안 될 도구가 되었습니다.
+Homebrew는 macOS를 위한 오픈 소스 패키지 관리자로, 개발자들 사이에서 필수 도구로 자리 잡았습니다. CLI 인터페이스를 통해 다양한 소프트웨어를 쉽게 설치, 업데이트, 관리할 수 있게 해주며, 의존성 문제도 자동으로 해결됩니다. 이러한 편의성 덕분에 Homebrew는 macOS 사용자들, 특히 개발자들에게 없어서는 안 될 도구가 되었습니다.
 
 이번 글에서는 이전에 소개한 ALN(Amazing Lucky Numbers) 라이브러리를 macOS용 Homebrew 패키지로 만들고, TAP을 통해 bottle로 배포하는 과정을 상세히 다루겠습니다. Formula 작성, bottle 빌드, TAP 저장소 설정, 그리고 최종적으로 사용자들이 쉽게 설치할 수 있도록 패키지를 배포하는 방법까지 단계별로 설명하겠습니다.
 
@@ -131,6 +131,8 @@ export HOMEBREW_NO_INSTALL_FROM_API=1
 brew tap --force homebrew/core
 ```
 
+여기서 `HOMEBREW_NO_INSTALL_FROM_API=1` 환경 변수는 Homebrew가 API를 통해 패키지를 설치하는 것을 방지하고, 대신 로컬 Formula 파일을 사용하도록 합니다. `brew tap --force homebrew/core` 명령은 Homebrew의 핵심 Formula 저장소를 강제로 다시 탭(tap)하여 최신 상태로 유지합니다. 이 과정은 새로운 Formula를 개발하고 테스트하는 데 필수적인 단계입니다.
+
 다음으로 아래와 같이 `brew create` 명령으로 패키징에 사용할 ALN 소스 압축파일을 지정합니다.
 
 ```sh
@@ -138,7 +140,7 @@ $ brew create https://github.com/webispy/aln/archive/refs/tags/v0.1.1.tar.gz
 Formula name [aln]:
 ```
 
-Formula로 사용할 이름을 물어보면 적당한 이름을 입력합니다. 위의 예제에서는 자동으로 추천해준 `aln`을 그대로 사용했습니다.
+Formula로 사용할 이름을 물어보면 원하는 이름을 입력합니다. 위의 예제에서는 자동으로 추천해준 `aln`을 그대로 사용했습니다.
 
 설정하고 나면 소스 파일을 다운로드 받고 자동으로 기본 템플릿을 사용하여 만들어진 Formula 파일이 편집기와 함께 실행됩니다.
 (Formula 파일은 `/opt/homebrew/Library/Taps/homebrew/homebrew-core/Formula/a/aln.rb` 에 생성됩니다.)
@@ -338,19 +340,19 @@ To do so, label your PR as `pr-pull` and the workflow will be triggered.
 
 명령이 성공하면, `/opt/homebrew/Library/Taps/webispy/homebrew-aln` 디렉토리에 Git 저장소가 준비됩니다.
 
-이제 Github 홈페이지에서 `webispy/homebrew-aln` 이라는 비어 있는 저장소를 생성한 뒤, 위에서 생성된 파일들을 업로드 하면 됩니다. (참고로, 개인적으로 `homebrew-aln` 저장소를 이미 가지고 있기 때문에 테스트를 위해 `homebrew-haha`로 화면을 캡쳐하였습니다.)
+이제 Github 홈페이지에서 `homebrew-aln` 이라는 비어 있는 저장소를 생성한 뒤, 위에서 생성된 파일들을 업로드 하면 됩니다. (참고로, 개인적으로 `homebrew-aln` 저장소를 이미 가지고 있기 때문에 테스트를 위해 `homebrew-haha`로 화면을 캡쳐하였습니다.)
 
 ![Github - New repository](brew_01_github_new_repo.png)
 
-Repository에 업로드할 파일이 이미 준비되어 있기 때문에 다른 옵션 선택 없이 바로 **Create repository** 선택합니다.
+저장소에 업로드할 파일이 이미 준비되어 있기 때문에 다른 옵션 선택 없이 바로 **Create repository** 선택합니다.
 
 ![Github - Create new repository](brew_02_github_new_repo_btn.png)
 
-Repository 생성이 완료되면 아래와 같이 안내 화면이 나타납니다.
+저장소 생성이 완료되면 아래와 같이 기본 안내 화면이 나타납니다.
 
 ![Github - New repository Created](brew_03_github_repo_created.png)
 
-이제 Repository에 파일을 업로드 합니다.
+이제 저장소에 파일을 업로드 합니다. `tap-new` 명령 단계에서 커밋이 자동으로 만들어지기 때문에, remote를 추가한 후 바로 push 명령을 수행하면 됩니다.
 
 ```sh
 cd /opt/homebrew/Library/Taps/webispy/homebrew-aln
@@ -358,43 +360,70 @@ git remote add origin git@github.com:webispy/homebrew-aln.git
 git push -u origin main
 ```
 
-업로드 후 Github에서 Repository를 확인해 보면 파일들이 정상적으로 올라가 있고, 빌드가 동작 중임을 알려주는 아이콘이 표시되는 것을 확인할 수 있습니다.
+업로드 후 Github 저장소를 확인해 보면 파일들이 정상적으로 업로드된 것을 볼 수 있습니다. 또한, 빌드가 동작 중임을 알려주는 아이콘이 표시되는 것을 확인할 수 있는데, **Actions** 메뉴에서 진행중인 빌드를 확인할 수 있습니다.
 
 ![Github - Repository main](brew_04_github_main.png)
 
-**Actions**를 선택해 확인해 보겠습니다. `brew tap-new`를 통해 자동 생성된 Action workflows 항목들을 왼쪽에서 확인할 수 있고, 현재 진행중인 workflow 빌드 상태도 확인할 수 있습니다.
+이제 **Actions**를 선택해 확인해 보겠습니다. `brew tap-new`를 통해 자동 생성된 Github Actions의 workflow 항목들을 왼쪽에서 확인할 수 있으며, 현재 진행 중인 workflow 빌드 상태도 확인할 수 있습니다.
 
 ![Github - Action status](brew_05_action_status.png)
 
-진행중인 workflow를 선택해서 세부 내용을 확인해보면, Jobs 항목에 3개 아이템이 있는 것을 확인할 수 있습니다.
+진행 중인 workflow를 선택해 세부 내용을 확인해보면, Jobs 항목에 3개의 아이템이 있는 것을 확인할 수 있습니다.
 
-Github Actions에서는 여러가지 빌드 실행 환경(Runner)를 제공해주고 있는데, `brew tap-new` 명령을 통해 생성된 스크립트에 따라 Ubuntu 22.04, macOS 13, macOS 14에 대해 빌드를 진행을 완료한 것을 확인할 수 있습니다.
+Github Actions에서는 다양한 빌드 실행 환경(Runner)를 제공하는데, `brew tap-new` 명령을 통해 생성된 스크립트에 따라 Ubuntu 22.04, macOS 13, macOS 14에서 빌드가 완료된 것을 확인할 수 있습니다.
 
-참고로 Github Runner에서 제공하는 macOS 13 (Ventura) runner 경우 Intel Mac을 사용하고, macOS 14 (Sonoma) runner는 Apple Silicon Mac을 사용합니다. 따라서, Formula를 작성해서 업로드 하면 두가지 Architecture를 지원하는 컴파일된 패키지(bottle)를 생성할 수 있습니다.
+참고로 Github Runner에서 제공하는 macOS 13 (Ventura) runner는 Intel Mac에서, macOS 14 (Sonoma) runner는 Apple Silicon Mac에서 실행됩니다. 따라서, Formula를 작성해서 업로드하면 두가지 Architecture를 지원하는 컴파일된 패키지(bottle)를 생성할 수 있습니다.
 
 ![Github - Action jobs](brew_06_action_jobs.png)
 
-이제 기본적인 준비 과정은 모두 끝났습니다. 이제 작성한 Formula를 업로드해보겠습니다.
+이제 기본적인 준비 과정은 모두 끝났습니다. 다음 단계에서 작성한 Formula를 업로드해보겠습니다.
 
 ### Tap을 통해 Formula 배포하기
 
+`brew tap-new`를 통해 자동 생성된 Github Actions workflow에는 Pull request를 통해 Formula 파일을 검토 및 빌드하고, main 브랜치로 병합하는 기능이 포함되어 있습니다.
+
+이전 단계에서 `brew create`로 생성하고 `brew edit`로 수정한 `aln.rb` Formula 파일을 배포하기 위해 Pull request를 만들어 업로드해 보겠습니다.
+
+먼저 Pull request를 만들기 위해 브랜치를 생성합니다.
+
 ```sh
+cd /opt/homebrew/Library/Taps/webispy/homebrew-aln
 git checkout -b add_aln
-cp /opt/homebrew/Library/Taps/homebrew/homebrew-core/Formula/a/aln.rb Formula
+```
+
+작성했던 `aln.rb` Formula 파일을 현재 저장소 디렉토리의 `Formula/` 하위 디렉토리로 이동시킵니다.
+
+```sh
+mv /opt/homebrew/Library/Taps/homebrew/homebrew-core/Formula/a/aln.rb Formula
+```
+
+커밋을 생성한 후 브랜치에 push 합니다.
+
+```sh
 git add Formula/aln.rb
 git commit -m "Formula: add aln"
 git push origin add_aln
 ```
 
+Github 저장소 홈페이지에서 브랜치에 커밋이 추가되었음을 알리는 알림을 확인할 수 있습니다. **Compare & pull request** 를 선택합니다.
+
 ![Github - Pull request noti](brew_07_pr_noti.png)
+
+Pull request 작성 화면입니다. 필요시 설명을 추가할 수 있는데, 일단 **Create pull request**를 선택해 바로 PR(Pull Request)을 생성합니다.
 
 ![Github - Open a pull request](brew_08_pr_create.png)
 
+PR이 생성되면 Github Actions workflow에 의해 빌드가 자동으로 수행됩니다. 아래 화면에 표시된 것과 같이 3개의 빌드가 진행중임을 확인할 수 있습니다.
+
 ![Github - Pull request CI running](brew_09_pr_ci_ing.png)
+
+빌드가 모두 성공적으로 끝나면 **All checks have passed**라고 표시됩니다. 이제 이 PR을 main 브랜치로 병합하면 되는데, `brew tap-new`를 통해 생성된 Github Actions workflow에는 이 병합 과정에 대한 자동화 스크립트가 포함되어 있습니다.
+
+따라서, 직접 **Merge pull request**를 선택하지 말고 **Labels**를 통해 자동화 스크립트를 트리거 시켜야 합니다.
 
 ![Github - Pull request CI success](brew_10_pr_ci_success.png)
 
-`.github/workflows/publish.yml` 파일에 정의된 내용을 확인해 보면 아래와 같이 `pr-pull` 이라는 라벨이 설정되면 동작하도록 작성되어 있습니다.
+Github Actions workflows 중 `.github/workflows/publish.yml` 파일에 정의된 내용을 확인해 보면, 아래와 같이 `pr-pull` 이라는 라벨이 설정되면 동작하도록 작성되어 있습니다.
 
 ```yaml
 name: brew pr-pull
@@ -410,23 +439,33 @@ jobs:
     ...
 ```
 
+따라서, `pr-pull` 라벨을 선택하면 되는데, 기본적으로 Github 저장소 생성시 자동으로 제공되는 Labels 목록에 포함되어 있지 않기 때문에 직접 추가해야 합니다.
+
+Label 추가를 위해 **Issues** 메뉴에서 **Labels**를 선택합니다.
+
 ![Github - Issues - Labels](brew_11_issues_labels.png)
+
+현재 사용 가능한 Label 목록이 나타나는데, **New label**을 선택합니다.
 
 ![Github - New label](brew_12_new_label.png)
 
+Label 생성 화면에서 이름에 `pr-pull`을 입력한 뒤 **Create label**을 선택합니다. Label 색상은 기본값을 사용해도 되고 랜덤으로 선택하거나, 직접 색상 코드를 입력해도 됩니다.
+
 ![Github - Label create](brew_13_label_create.png)
+
+이제 아래와 같이 Label 목록에 `pr-pull`이 추가되었습니다.
 
 ![Github - Label list](brew_14_label_list.png)
 
-다시 Pull requests 화면으로 돌아가서 위에서 생성한 `pr-pull` 라벨을 선택합니다.
+다시 Pull requests 화면으로 돌아가서 Labels 항목에 있는 톱니바퀴 아이콘을 선택한 뒤, 위에서 생성한 `pr-pull` 라벨을 선택합니다.
 
 ![Github - Pull request - Label select](brew_15_pr_label_select.png)
 
-라벨이 선택되면, 위의 Workflow에 정의된 트리거에 의해 Action이 수행됩니다.
+라벨이 선택되면, 위의 Workflow에 정의된 트리거에 의해 빌드가 추가적으로 수행됩니다.
 
 ![Github - Pull request - New workflow run](brew_16_pr_new_workflow_run.png)
 
-Action이 성공적으로 끝나면, Pull request가 자동으로 Closed 처리되고, 코드가 main 브랜치에 반영되는데, Formula 파일의 `bottle` 부분이 아래와 같이 자동으로 채워진 상태로 추가됩니다.
+빌드가 성공적으로 끝나면, Pull request가 자동으로 Closed 처리되고, main 브랜치에 반영되는데, Formula 파일의 `bottle` 부분이 아래와 같이 자동으로 채워진 상태로 추가됩니다.
 
 ```ruby
 ...
@@ -441,6 +480,66 @@ Action이 성공적으로 끝나면, Pull request가 자동으로 Closed 처리�
 
 ![Github - Pull request - Auto closed](brew_17_pr_auto_closed.png)
 
+Bottle이 정상적으로 잘 배포되었는지 확인해 보겠습니다. 배포는 Github Releases를 통해 진행되는데, Github 저장소 기본 화면을 보면 오른쪽 Releases에 `aln-0.1.0`이 추가된 것을 확인할 수 있습니다.
+
+상세 내용을 확인해보기 위해 **Releases**를 선택합니다.
+
 ![Github - Releases](brew_18_github_main_releases.png)
 
+아래와 같이 정상적으로 3개의 Bottle이 생성된 것을 확인할 수 있습니다.
+
+* aln-0.1.0.arm64_sonoma.bottle.tar.gz (macOS 14 - Apple Silicon Mac)
+* aln-0.1.0.ventura.bottle.tar.gz (macOS 13 - Intel Mac)
+* aln-0.1.0.x86_64_linux.bottle.tar.gz (Linux - x86_64)
+
 ![Github - Release assets](brew_19_release_assets_bottle.png)
+
+지금까지 Tap을 통해 Formula를 배포하는 방법에 대해 알아보았습니다. 다음 단계에서는 배포한 Formula가 정상적으로 설치되는지 확인해 보겠습니다.
+
+### 배포한 Formula 설치
+
+이전 단계에서 Github Releases를 통해 배포한 Formula가 Homebrew를 통해 정상적으로 설치되는지 확인해 보겠습니다.
+
+먼저 작업했던 tap을 제거하고 시작하겠습니다:
+
+```sh
+$ brew untap webispy/aln
+Untapping webispy/aln...
+Untapped 1 formula (15 files, 11.5KB).
+```
+
+Tap에서 배포하는 Formula 설치시, Tap을 먼저 추가하고 Formula를 설치하거나 Formula 이름에 Tap을 포함시켜서 한번에 설치할 수 있습니다.
+
+Tap을 먼저 추가하고 Formula 설치:
+
+```sh
+$ brew tap webispy/aln
+Tapped 1 formula (15 files, 11.5KB).
+
+$ brew install aln
+==> Fetching webispy/aln/aln
+==> Downloading https://github.com/webispy/homebrew-aln/releases/download/aln-0.1.0/aln-0.1.0.arm64_sonoma.bottle.tar.gz
+Already downloaded: /Users/work/Library/Caches/Homebrew/downloads/5bcd7a6e2afabcaa8cab7b038840b65fe9c56b3f607fd87a841cf195a255fbed--aln-0.1.0.arm64_sonoma.bottle.tar.gz
+==> Installing aln from webispy/aln
+==> Pouring aln-0.1.0.arm64_sonoma.bottle.tar.gz
+🍺  /opt/homebrew/Cellar/aln/0.1.0: 12 files, 151.5KB
+==> Running `brew cleanup aln`...
+```
+
+Formula 이름에 Tap을 포함시켜서 한번에 설치:
+
+```sh
+$ brew install webispy/aln/aln
+Tapped 1 formula (15 files, 11.5KB).
+==> Fetching webispy/aln/aln
+==> Downloading https://github.com/webispy/homebrew-aln/releases/download/aln-0.1.0/aln-0.1.0.arm64_sonoma.bottle.tar.gz
+Already downloaded: /Users/work/Library/Caches/Homebrew/downloads/5bcd7a6e2afabcaa8cab7b038840b65fe9c56b3f607fd87a841cf195a255fbed--aln-0.1.0.arm64_sonoma.bottle.tar.gz
+==> Installing aln from webispy/aln
+==> Pouring aln-0.1.0.arm64_sonoma.bottle.tar.gz
+🍺  /opt/homebrew/Cellar/aln/0.1.0: 12 files, 151.5KB
+==> Running `brew cleanup aln`...
+```
+
+## 마무리
+
+이렇게 해서 macOS에서 Homebrew Formula를 작성하고 TAP을 통해 bottle 패키지를 배포하는 과정을 살펴보았습니다. Homebrew의 다양한 기능과 TAP을 활용하면, 자신만의 패키지를 손쉽게 배포하고 관리할 수 있습니다. 이번 글이 여러분의 Homebrew 활용에 도움이 되길 바랍니다.
