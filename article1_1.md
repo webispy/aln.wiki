@@ -111,7 +111,7 @@ Github Pages를 통해 배포하는 방법에 대해 궁금하시면 ALN Github�
 
 ALN 패키지 저장소에 대한 설정을 추가하기 위해 `/etc/apt/sources.list.d/aln.list` 파일을 하나 생성합니다:
 
-```sh
+```text
 deb [trusted=yes] https://webispy.github.io/aln/ubuntu/ focal main
 ```
 
