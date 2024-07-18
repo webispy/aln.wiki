@@ -101,7 +101,11 @@ Remove
 
 # Windows
 
-The ALN supports the `vcpkg` [custom registry](https://github.com/webispy/aln-vcpkg-registry). After installing `vcpkg` by referring to the guide below, you can install the ALN through the `--overlay-ports` option.
+The ALN supports the `vcpkg` [custom registry](https://github.com/webispy/aln-vcpkg-registry). 
+
+## vcpkg classic mode
+
+After installing `vcpkg` by referring to the guide below, you can install the ALN through the `--overlay-ports` option.
 
     git clone https://github.com/webispy/aln-vcpkg-registry.git
     git clone https://github.com/microsoft/vcpkg.git
@@ -111,3 +115,43 @@ The ALN supports the `vcpkg` [custom registry](https://github.com/webispy/aln-vc
 
     ./vcpkg install aln --overlay-ports=../aln-vcpkg-registry/ports
 
+## vcpkg manifest mode
+
+To test the manifest mode, create a separate project directory (`test`), then use the `vcpkg` command to generate a manifest file (`vcpkg.json`) and a baseline configuration file (`vcpkg-configuration.json`) that can be used in the project of the current working directory.
+
+    mkdir ../test
+    cd ../test
+    ../vcpkg/vcpkg new --application
+
+Edit `vcpkg-configuration.json` file:
+
+```json
+{
+  "default-registry": {
+    "kind": "git",
+    "baseline": "1318ab14aae14db20085441cd71366891a9c9d0c",
+    "repository": "https://github.com/microsoft/vcpkg"
+  },
+  "registries": [
+    {
+      "kind": "artifact",
+      "location": "https://github.com/microsoft/vcpkg-ce-catalog/archive/refs/heads/main.zip",
+      "name": "microsoft"
+    },
+    {
+      "kind": "git",
+      "repository": "https://github.com/webispy/aln-vcpkg-registry",
+      "baseline": "f929043290a441ba01bdf06e122eb57e6ada4855",
+      "packages": [ "aln" ]
+    }
+  ]
+}
+```
+
+To test the installation, add `aln` to the dependency information of the test project:
+
+    ../vcpkg/vcpkg add port aln
+
+Now, let’s test if the package installs:
+
+    ../vcpkg/vcpkg.exe install
