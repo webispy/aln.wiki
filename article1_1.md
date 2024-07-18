@@ -1,414 +1,602 @@
-# Ubuntu Linux에 deb 패키지로 배포하기 (하)
+# Fedora Linux에 RPM 패키지 배포하기
 
 목차
 
-* [배포](#배포)
-  * [dpkg-scanpackages](#dpkg-scanpackages)
-  * [/etc/apt/sources.list.d/aln.list](#etcaptsourceslistdalnlist)
-* [PPA](#ppa)
-  * [PGP(Pretty Good Privacy) 키](#pgppretty-good-privacy-키)
-  * [PPA 생성](#ppa-생성)
-  * [패키지 업로드](#패키지-업로드)
+* [패키지 파일](#패키지-파일)
+  * [RPM 파일 구성](#rpm-파일-구성)
+  * [RPM 파일 내용 확인 방법](#rpm-파일-내용-확인-방법)
+* [패키지 이름 규칙](#패키지-이름-규칙)
+* [패키지 정의하기](#패키지-정의하기)
+  * [스펙 파일의 구조](#스펙-파일의-구조)
+    * [Header](#header)
+    * [Description](#description)
+    * [Package](#package)
+    * [Prep](#prep)
+    * [Build](#build)
+    * [Install](#install)
+    * [Check](#check)
+    * [Files](#files)
+    * [Changelog](#changelog)
+* [패키지 도구](#패키지-도구)
+  * [rpm](#rpm)
+  * [rpm-build](#rpm-build)
+  * [mock](#mock)
+    * [mock 설정](#mock-설정)
+    * [mock을 이용한 패키지](#mock을-이용한-패키지)
+    * [mock troubleshooting](#mock-troubleshooting)
+* [배포하기](#배포하기)
+  * [createrepo](#createrepo)
+  * [/etc/yum.repos.d/aln.repo](#etcyumreposdalnrepo)
 * [마무리](#마무리)
 
-## 배포
+Fedora는 Red Hat이 후원하는 커뮤니티 기반의 오픈소스 운영 체제로, 6개월마다 새로운 버전을 출시하여 최신 소프트웨어와 혁신적인 기능을 빠르게 도입하는 것을 목표로 합니다. RPM(Red Hat Package Manager)은 이러한 소프트웨어를 관리하기 위해 사용되는 패키지 관리 시스템으로, 패키지의 설치, 업그레이드, 제거, 확인 등을 쉽게 수행할 수 있습니다.
 
-앞의 과정을 통해 deb 파일을 정상적으로 만들었으면 이제 배포를 해야 합니다. deb 파일 자체를 그대로 배포할 수도 있겠지만, 그렇게 하면 매번 파일을 업로드/다운로드 해야 하는 불편함이 있고 파일명 자체로는 배포판 버전을 알 수 없기 때문에 이 파일이 22.04(Jammy)용인지 20.04(Focal)용인지 알기가 쉽지 않습니다.
+또한, RPM 패키지를 네트워크를 통해 사용할 수 있도록 YUM(Yellowdog Updater, Modified)과 DNF(Dandified YUM) 도구도 함께 사용됩니다.
 
-일반적으로 `apt install` 명령을 통해 패키지를 설치하듯이 우리가 만든 패키지도 설치가 가능하면 더 좋을 것입니다.
+이번 글에서는 이전에 소개한 ALN(Amazing Lucky Numbers) 라이브러리를 Fedora Linux용 RPM 패키지로 만드는 과정을 다루겠습니다. 패키지 생성에 필요한 파일 구조, 제어 파일 작성, 빌드 과정, 그리고 최종적으로 패키지를 생성하고 배포하는 방법에 대해 설명하겠습니다.
 
-`apt` 명령은 HTTP/HTTPS를 통해 패키지 저장소 서버에서 패키지 인덱스 정보 파일(`Packages`)을 가져와 내부에 저장하고 있다가 `apt install`로 패키지 설치를 요청 받으면 저장된 인덱스 정보를 이용해 해당 패키지의 다운로드 URL을 얻어서 패키지 파일을 다운로드 받아 설치합니다.
+## 패키지 파일
 
-따라서, 우리가 만든 패키지에 대한 정보 파일과 패키지 파일들을 웹서버를 통해 제공하면 `apt install` 명령으로 패키지 설치를 가능하게 할 수 있습니다.
+Fedora에서 패키지 설치 시 사용되는 파일은 `.rpm` 확장자를 사용합니다. 아래에서 이 파일의 형식과 구성에 대해 자세히 알아보겠습니다.
 
-### dpkg-scanpackages
+### RPM 파일 구성
 
-`dpkg-scanpackages` 명령은 deb 패키지들을 분석해서 `Packages` 파일(패키지 인덱스 파일)을 생성합니다.
+`.rpm` 파일은 `cpio` 아카이브 형식으로 되어 있으며, `rpm2cpio`와 `cpio` 도구를 통해 내부의 데이터를 추출할 수 있습니다. 패키지 파일은 바이너리 패키지인 `.rpm` 파일과 소스 패키지(SRPM)인 `.src.rpm` 파일이 있습니다. 바이너리 패키지는 시스템에 설치할 파일들을 담고 있고, 소스 패키지는 소스 아카이브와 스펙 파일(`.spec`), 패치 등을 담고 있습니다.
 
-앞에서 생성한 deb 패키지들을 한곳에 모아놓고 다음과 같이 `dpkg-scanpackages` 명령을 수행하면 Packages 파일이 생성되는 것을 확인할 수 있습니다.
+참고로, 스펙 파일은 패키지의 빌드와 설치를 정의하는 파일로, 패키지명, 버전, 릴리즈, 설명, 라이선스, 소스 URL, 빌드 의존성, 설치 파일 목록 등을 포함하고 있습니다.
+
+### RPM 파일 내용 확인 방법
+
+네트워크 설치를 지원하는 `dnf` 도구를 이용해 패키지 설치, 삭제 뿐만 아니라 RPM 파일을 직접 다운로드 받을 수도 있습니다. `dnf download` 명령이 이 때 사용되는데, 먼저 `dnf-plugins-core` 패키지를 설치해야 사용 가능합니다.
+
+아래와 같이 패키지를 설치하고 임의로 glib2 패키지를 다운로드 받습니다. 바이너리 패키지 외에도 `--source` 옵션을 추가하면 소스 패키지를 받을 수 있습니다.
 
 ```sh
+# dnf-plugins-core 설치
+$ sudo dnf install -y dnf-plugins-core
+
+# glib2 패키지 다운로드 - x86_64 architecture에 해당하는 RPM만 다운로드함
+$ dnf download glib2.x86_64
+
+# glib2의 소스 패키지 다운로드
+$ dnf download --source glib2
+
 $ ls
-aln_0.1.0~jammy_amd64.deb
-aln-dbg_0.1.0~jammy_amd64.deb
-libaln0_0.1.0~jammy_amd64.deb
-libaln0-dbg_0.1.0~jammy_amd64.deb
-libaln-dev_0.1.0~jammy_amd64.deb
-
-$ dpkg-scanpackages . > Packages
+glib2-2.80.3-1.fc40.src.rpm
+glib2-2.80.3-1.fc40.x86_64.rpm
 ```
 
-일반적으로 deb 파일들은 `dists/{dist-name}/pool/` 디렉토리에 모아 놓고, Packages 파일은 `dists/{dist-name}/{repository}/binary-{arch}/` 디렉토리에 생성합니다. 여기서 `{dist-name}`은 배포판 이름이고, `{repository}`는 각 패키지의 라이센스 및 사용 조건에 따라 분류됩니다. 개인이 만든 오픈소스를 패키징하여 배포하려는 경우 `main`을 사용해도 문제가 없습니다.
-
-* main: Canonical-supported free and open-source software.
-* universe: Community-maintained free and open-source software.
-* restricted: Proprietary drivers for devices.
-* multiverse: Software restricted by copyright or legal issues.
-
-더 자세한 내용은 <https://help.ubuntu.com/community/Repositories/Ubuntu> 참고 바랍니다.
-
-deb 패키지를 아래처럼 배포할 목적으로 만든 경우를 가정하여 디렉토리를 구성해 보겠습니다.
-
-* 배포판 지원: Ubuntu 22.04 (jammy), Ubuntu 20.04 (focal)
-* arch 지원: amd64, arm64, armhf
-
-먼저 디렉토리를 생성합니다:
+`rpm -qp`(`--query`, `--package`) 명령을 통해 다운로드 받은 `.rpm` 파일의 정보를 조회할 수 있습니다.
 
 ```sh
-mkdir -p ubuntu/dists/focal/pool
-mkdir -p ubuntu/dists/focal/main/{binary-amd64,binary-arm64,binary-armhf}
-mkdir -p ubuntu/dists/jammy/pool
-mkdir -p ubuntu/dists/jammy/main/{binary-amd64,binary-arm64,binary-armhf}
+# 패키지 정보 조회
+rpm -qpi glib2-2.80.3-1.fc40.x86_64.rpm
+
+# 패키지에 포함된 파일 목록 조회
+rpm -qpl glib2-2.80.3-1.fc40.x86_64.rpm
 ```
 
-각 배포판 버전에 맞게 빌드한 deb 패키지 파일들을 pool 디렉토리로 이동시킵니다:
+파일을 추출하고 싶을 경우 아래와 같이 `rpm2cpio`와 `cpio` 명령을 조합해서 사용할 수 있습니다.
+
+```sh
+# cpio 설치
+$ sudo dnf install -y cpio
+
+# 파일 추출 - 소스 패키지
+$ rpm2cpio glib2-2.80.3-1.fc40.src.rpm | cpio -idmv
+glib-2.80.3.tar.xz
+glib2.spec
+gnutls-hmac.patch
+gspawn-eperm.patch
+
+# 파일 추출 - 바이너리 패키지
+$ rpm2cpio glib2-2.80.3-1.fc40.x86_64.rpm | cpio -idmv
+./usr/bin/gapplication
+./usr/bin/gdbus
+./usr/bin/gio
+...
+./usr/lib64/libgio-2.0.so.0
+./usr/lib64/libgio-2.0.so.0.8000.3
+...
+./usr/share/licenses/glib2
+./usr/share/licenses/glib2/LGPL-2.1-or-later.txt
+...
+./usr/share/man/man1/gio.1.gz
+```
+
+ `cpio` 명령에 사용된 옵션은 아래와 같습니다.
+
+* `-i`: 아카이브에서 파일을 추출
+* `-d`: 필요한 디렉토리를 생성
+* `-m`: 파일의 수정 시간을 유지
+* `-v`: verbose
+
+## 패키지 이름 규칙
+
+RPM 패키지 이름은 일반적으로 다음과 같은 형식을 따릅니다.
+
+```text
+{name}-{version}-{release}.{architecture}.rpm
+{name}-{version}-{release}.src.rpm
+```
+
+위의 glib2 패키지명(`glib2-2.80.3-1.fc40.x86_64.rpm`) 기준으로 확인해 보겠습니다.
+
+* name: `glib2`
+* version: `2.80.3`
+* release: `1.fc40` (release `1`, `fc40`: Fedora core 40)
+* architecture: `x86_64`
+
+이전 글에서 설명한 Debian의 deb 패키지와 비교해보면 아래와 같은 차이점이 있습니다.
+
+* 아키텍쳐 이름: DEB는 `amd64`를 사용하고 RPM은 `x86_64`를 사용합니다.
+* 구분자: 이름과 버전, 아키텍쳐를 구분할 때 DEB는 `_`와 `-`를 사용하는데, RPM은 `-`와 `.`을 사용합니다.
+  * DEB: libglib2.0`-`0`_`2.72.4-0ubuntu2.3`_`arm64.deb
+  * RPM: glib2`-`2.80.3`-`1.fc40`.`x86_64.rpm
+* 개발용 패키지 이름: deb의 경우 이름 뒤에 `-dev`를 사용하는데, RPM은 `-devel`을 일반적으로 사용합니다.
+  * DEB: libglib2.0`-dev`_2.72.4-0ubuntu2.3_amd64.deb
+  * RPM: glib2`-devel`-2.80.3-1.fc40.x86_64.rpm
+
+## 패키지 정의하기
+
+RPM 패키지를 정의하고 빌드하기 위해서는 스펙(`.spec`) 파일이 필요합니다. 스펙 파일은 패키지의 메타데이터, 빌드 및 설치 지침을 포함하는 파일로, RPM 패키지를 구성하는 핵심 요소입니다
+
+### 스펙 파일의 구조
+
+스펙 파일은 여러 섹션으로 구성됩니다. 각 섹션은 패키지를 빌드하고 설치하는 데 필요한 정보를 제공합니다. 주요 섹션은 다음과 같습니다:
+
+* Header: 패키지의 기본 정보를 포함합니다.
+* Description: 패키지에 대한 상세 설명을 제공합니다.
+* Package: 단일 스펙 파일에서 여러 개의 패키지를 정의할 때 사용합니다.
+* Prep: 소스를 준비하는 단계입니다.
+* Build: 소프트웨어를 컴파일하는 단계입니다.
+* Install: 소프트웨어를 설치하는 단계입니다.
+* Check: 빌드 후 테스트를 실행하는 단계입니다.
+* Files: 패키지에 포함될 파일 목록을 지정합니다.
+* Changelog: 패키지의 변경 내역을 기록합니다.
+
+ALN 기준으로 실제로 작성해 보겠습니다.
+
+#### Header
+
+ALN에 대한 패키지 이름, 버전과 같은 기본 정보와 라이센스, 빌드 의존성 등을 명시합니다.
+
+```rpm-spec
+Name:           aln
+Version:        0.1.1
+Release:        1%{?dist}
+Summary:        Amazing Lucky Numbers - A library and tool for generating lucky numbers
+
+License:        Apache-2.0
+URL:            https://github.com/webispy/aln
+Source0:        %{name}.tar.gz
+
+BuildRequires:  cmake
+BuildRequires:  gcc
+BuildRequires:  gcc-c++
+BuildRequires:  glib2-devel
+BuildRequires:  doxygen
+```
+
+Release 항목에 `1%{?dist}`와 같은 값이 사용되었는데, 배포판 태그에 대한 매크로를 같이 사용한 표현입니다. 최종적으로 `1.fc40`과 같은 값이 반영됩니다. 쉘에서 아래와 같이 직접 값을 확인해 볼 수 있습니다.
+
+```sh
+$ rpm --eval 1%{?dist}
+1.fc40
+```
+
+소스 파일에 대해 지정할 때 `Source`가 아닌 `Source0`이 사용되었는데, 이 둘은 동일합니다. 만약 소스가 여러개라면 `Source1` 등의 형식으로 추가 소스 파일을 지정합니다.
+
+또한, `Source`에는 URL 기반 주소를 사용할 수 있습니다. 이 경우 패키징 과정에서 소스가 자동으로 다운로드됩니다. ALN의 경우 여러가지 패키징 방법에 대해 설명하기 위해 소스와 패키지 파일들이 같이 존재하므로 URL 없이 로컬 파일을 사용하도록 설정했습니다.
+
+#### Description
+
+패키지에 대한 상세 설명을 제공합니다. 이 섹션은 %description 키워드로 시작하며, 패키지의 기능과 용도를 자세히 기술합니다:
+
+```rpm-spec
+%description
+Amazing Lucky Numbers (aln) is a library and tool for generating amazing lucky numbers.
+```
+
+#### Package
+
+단일 SPEC 파일에서 여러 개의 패키지를 정의할 때 사용되는데, 라이브러리, 실행 파일, 개발 파일 등을 별도의 패키지로 분리하여 관리할 때 유용합니다.
+
+```rpm-spec
+%package libs
+Summary:        Amazing Lucky Numbers Library
+%description libs
+A library for generating amazing lucky numbers.
+
+%package devel
+Summary:        Development files for the Amazing Lucky Numbers Library
+Requires:       %{name}-libs = %{version}-%{release}
+%description devel
+Development files for the Amazing Lucky Numbers Library.
+```
+
+위의 예제처럼 `%package <sub-package-name>` 형태로 지정할 수 있으며, 서브 패키지 이름에 기본 패키지 이름이 접두사로 추가됩니다. 이와 같이 설정할 경우, 기본 `aln` 패키지 외에도 `aln-libs`와 `aln-devel` 두개의 패키지가 추가로 생성됩니다.
+
+각 패키지에 포함할 파일들은 Files 섹션(`%files`)에서 정의할 수 있습니다.
+
+#### Prep
+
+패키지를 빌드하기 위한 준비 작업을 수행합니다. 이 단계에서는 미리 정의된 `%setup`과 `%patch` 매크로를 사용할 수 있고 필요에 따라 직접 쉘 명령어를 사용할 수도 있습니다.
+
+```rpm-spec
+%prep
+%setup -q -n %{name}
+```
+
+`%setup` 매크로는 소스 파일을 추출하고, 작업 디렉토리를 설정하는 데 사용하는데, 다음과 같은 옵션을 같이 사용할 수 있습니다.
+
+* `-q`: 출력 최소화
+* `-n <name>`: 빌드 디렉토리 이름을 지정. 소스 압축을 해제했을 때 기대되는 디렉토리 이름(`%{name}-%{version}`)과 실제 이름이 다를 경우 설정합니다.
+
+보다 자세한 설명은 <https://rpm-packaging-guide.github.io/#setup>에서 확인할 수 있습니다.
+
+#### Build
+
+빌드 단계를 정의합니다. Debian의 `rules` 파일에서 다양한 빌드 시스템을 지원했던 것과 마찬가지로 RPM도 CMake, meson과 같은 빌드 툴을 지원합니다.
+
+```rpm-spec
+%build
+%cmake
+%cmake_build
+
+# Generate man pages using Doxygen
+doxygen
+find doc/man/man3 -type f ! -name 'aln*' -exec rm -f {} \;
+```
+
+`%cmake`는 Configure 단계(`cmake -DCMAKE_INSTALL_PREFIX=...`)를 수행하고, `%cmake_build`는 실제 빌드(`cmake --build ...`)를 진행하는 매크로입니다. 빌드가 끝나면 수동으로 Doxygen을 통해 문서를 만들고 불필요한 문서 파일을 삭제하는 쉘 스크립트를 실행합니다.
+
+보다 자세한 설명은 <https://docs.fedoraproject.org/en-US/packaging-guidelines/CMake/>를 참고 바랍니다.
+
+#### Install
+
+소프트웨어를 설치하는 단계를 정의합니다.
+
+```rpm-spec
+%install
+%cmake_install
+
+# Install man pages
+mkdir -p %{buildroot}%{_mandir}/{man1,man3}
+install -m 644 tool/aln.1 %{buildroot}%{_mandir}/man1/
+install -m 644 doc/man/man3/* %{buildroot}%{_mandir}/man3/
+```
+
+`%cmake_install`은 CMake를 통한 설치 명령(`cmake --install ...`)을 수행하는 매크로입니다. 설치가 끝나면 Build 단계에서 수동으로 생성했던 Doxygen 문서 설치 스크립트를 실행합니다.
+
+#### Check
+
+빌드 후 테스트를 실행하는 단계입니다.
+
+```rpm-spec
+%check
+%ctest
+```
+
+`%ctest`는 CMake 스크립트에서 `add_test()`로 정의한 테스트 항목들에 대해 실행시키는 매크로입니다.
+
+#### Files
+
+패키지에 포함될 파일 목록을 지정합니다. ALN의 경우 기본 `aln` 패키지 외에 `aln-libs`, `aln-devel` 패키지를 생성하기 때문에 각 서브 패키지에 포함할 파일들을 추가로 지정해야 합니다.
+
+aln 패키지: aln 실행 파일과 실행 파일에 대한 man 페이지
+
+```rpm-spec
+%files
+%license LICENSE
+%{_bindir}/aln
+%{_mandir}/man1/aln.1*
+```
+
+aln-libs 패키지: 라이브러리 파일
+
+```rpm-spec
+%files libs
+%{_libdir}/libaln.so.*
+```
+
+aln-devel 패키지: 헤더 파일, 빌드를 위한 라이브러리 파일, pkg-config, API man 페이지
+
+```rpm-spec
+%files devel
+%{_includedir}/aln/
+%{_libdir}/libaln.so
+%{_libdir}/pkgconfig/aln.pc
+%{_mandir}/man3/aln.h.3*
+%{_mandir}/man3/aln_*.3*
+```
+
+#### Changelog
+
+패키지의 변경 내역을 기록합니다. DEB 패키징에 사용했던 `debian/changelog` 파일과 같은 역할인데 형식만 다르다고 생각하면 됩니다.
+
+```rpm-spec
+%changelog
+* Thu Jul 11 2024 Inho Oh <webispy@gmail.com> - 0.1.1
+- fix aln.pc.in
+- fix packaging
+* Tue Jul 02 2024 Inho Oh <webispy@gmail.com> - 0.1.0-1
+- Initial package
+```
+
+두번의 버전 업데이트가 있었는데, 첫번째에는 `0.1.0-1` 처럼 릴리즈 번호를 포함시켰고, 두번째에는 `0.1.1`로 릴리즈 버전 없이 사용했습니다. 둘 다 패키징에는 문제가 없지만 버전명에 릴리즈 번호를 포함 사용하는 것이 일반적입니다.
+
+## 패키지 도구
+
+앞에서 RPM 패키지 구성과 패키지를 정의하는 방법에 대해 알아보았습니다. 이제 패키지 도구를 이용해서 실제로 패키지를 만드는 방법에 대해 알아보겠습니다.
+
+RPM 패키지 도구는 DEB 패키지 도구와 유사하게 두 가지 주요 방식을 제공합니다. 하나는 현재 환경에서 빠르게 패키지를 빌드할 수 있는 도구이고, 다른 하나는 chroot를 통해 격리된 환경에서 패키지를 생성하는 도구입니다.
+
+* 현재 환경에서 빠르게 패키지 만들기
+  * DEB: `dpkg-buildpackage`
+  * RPM: `rpm-build`
+* chroot를 통해 격리된 환경에서 패키지 만들기
+  * DEB: `sbuild`
+  * RPM: `mock`
+
+### rpm
+
+RPM(Red Hat Package Manager) 패키지는 `rpm` 도구를 이용해 설치, 제거할 수 있으며, 설치된 패키지 목록도 확인할 수 있습니다. `yum` 또는 `dnf` 명령어를 사용해 패키지를 설치할 때, 내부적으로는 `rpm` 명령을 통해 실제로 패키지를 설치하게 됩니다.
+
+```text
+rpm -ivh package.rpm     : 패키지 설치
+rpm -Uvh package.rpm     : 패키지 설치 (업그레이드 설치)
+rpm -e package           : 패키지 제거
+rpm -qa                  : 설치된 전체 패키지 목록 확인
+rpm -qi package          : 패키지 정보 확인 (설치된 패키지 이름 기반)
+rpm -qip package.rpm     : 패키지 정보 확인 (패키지 파일명 기반)
+rpm -ql package          : 패키지에 포함된 파일 목록 확인 (설치된 패키지 이름 기반)
+rpm -qlp package.rpm     : 패키지에 포함된 파일 목록 확인 (패키지 파일명 기반)
+```
+
+### rpm-build
+
+`rpm-build`는 rpm 패키지를 빌드하기 위한 기본 도구입니다. 주로 개발 환경에서 직접 빌드할 때 많이 사용되는데, 현재 시스템 환경에서 바로 패키지를 빌드하기 때문에 빠르게 패키지를 만들 수 있습니다.
+
+하지만, 내 시스템에서는 정상적으로 패키지 빌드에 성공했어도 다른 사람의 시스템 환경에서 똑같이 빌드가 성공한다고 보장할 수 없습니다. 각 시스템마다 설치된 패키지들이 다르기 때문입니다. 따라서, 정식으로 패키징 작업을 진행하기 전에 빠르게 패키징을 테스트할 목적으로 사용하기에 적합한 도구입니다.
+
+ALN 기준으로 패키지 빌드하는 방법은 아래와 같습니다.
+
+```sh
+# 소스 다운로드
+git clone https://github.com/webispy/aln.git
+cd aln
+
+# rpm-build 도구 설치
+dnf install -y rpm-build
+
+# ALN의 의존성 패키지 모두 설치
+#  - aln.spec에 정의한 BuildRequires의 항목들을 builddep 옵션으로 모두 설치할 수 있습니다.
+#  - builddep 옵션을 사용하려면 dnf-plugins-core를 설치해야 합니다.
+dnf install -y dnf-plugins-core
+dnf builddep -y packaging/aln.spec
+
+# 패키지 빌드
+#  -bb: build binary package only from <specfile>
+#  --build-in-place: run build in current directory
+rpmbuild -bb --build-in-place packaging/aln.spec
+```
+
+`rpmbuild` 명령 사용시 `--build-in-place` 옵션을 사용하지 않으면, 소스 파일이 `$HOME/rpmbuild/SOURCES` 디렉토리에 있어야 합니다. 매번 소스를 압축하여 복사하는 과정은 번거로울 수 있으므로, 이 옵션을 추가하여 빌드를 간편하게 할 수 있습니다.
+
+빌드 후 패키지들은 `$HOME/rpmbuild/RPMS/x86_64` 디렉토리에 생성됩니다.
+
+```sh
+$ cd $HOME/rpmbuild/RPMS/x86_64
+$ ls
+aln-0.1.1-1.fc40.x86_64.rpm
+aln-devel-0.1.1-1.fc40.x86_64.rpm
+aln-libs-0.1.1-1.fc40.x86_64.rpm
+```
+
+이제 rpm 명령으로 ALN 패키지를 시스템에 설치 및 삭제할 수 있습니다. 단, rpm 명령은 의존성 패키지에 대해 자동으로 해결해주지 않기 때문에 설치 시 의존성 패키지 파일들도 같이 나열해 주어야 정상적으로 설치됩니다.
+
+```sh
+# 설치
+sudo rpm -ivh aln-0.1.1-1.fc40.x86_64.rpm aln-libs-0.1.1-1.fc40.x86_64.rpm
+
+# 삭제
+sudo rpm -e aln aln-libs
+```
+
+### mock
+
+RPM 빌드 시스템에서 사용되는 강력한 빌드 도구로 rpm-build와 다르게 현재 시스템 환경을 이용하지 않고 chroot 환경(change root의 약자로 격리된 파일 시스템 환경을 제공)에서 빌드합니다.
+
+Fedora의 필수 패키지만 설치된 깨끗한 가상 환경에서 빌드가 진행되기 때문에, 빌드하려는 패키지의 의존성을 확실하게 점검할 수 있고 격리된 환경이기 때문에 현재 시스템에 영향을 주지 않아 안전하게 패키징 작업을 진행할 수 있습니다.
+
+또한, chroot를 사용하기 때문에 현재 시스템에 설치된 Fedora 배포판 버전과 다른 버전용 패키지를 생성할 수 있습니다.
+
+mock를 통해 패키징을 수행하면 아래 과정이 매번 수행됩니다.
+
+* `dnf update`
+* 스펙 파일에 명시한 의존성 패키지 설치
+* 빌드(`rpmbuild`)
+
+이후 mock 명령이 종료되면 패키징 과정 중 설치/생성된 모든 파일들이 제거됩니다. 따라서, 다시 패키징을 수행해도 매번 깨끗한 환경에서 위 과정이 새로 수행됩니다. 이는 docker에서 주로 사용하는 overlayfs와 유사한 방식을 사용하기 때문입니다.
+
+#### mock 설정
+
+mock 설치는 아래와 같이 `dnf` 명령으로 가능합니다.
+
+```sh
+sudo dnf install -y mock
+```
+
+다음으로 chroot 환경을 만들어야 합니다. 패키징 하려는 배포판 버전별로 아래 명령을 통해 생성합니다.
+
+```sh
+mock -r fedora-40-x86_64 --init
+mock -r fedora-39-x86_64 --init
+```
+
+생성된 chroot 환경은 `/var/lib/mock/` 디렉토리에서 찾을 수 있습니다.
+
+각 배포판 목록과 배포판에 대한 설정은 `/etc/mock/` 디렉토리 또는 `mock --list-chroots` 명령을 참고 바랍니다.
+
+#### mock을 이용한 패키지
+
+위에서 mock을 위한 chroot 준비가 모두 끝났으면, 이제 mock 명령으로 rpm 패키지를 만들 수 있습니다.
+
+먼저 소스를 다운로드 후 스펙파일에서 지정한 `Source0` 파일 이름인 `aln.tar.gz`로 압축합니다.
 
 ```sh
 git clone https://github.com/webispy/aln.git
-
-# focal 배포판 용으로 패키지 빌드 수행
-cd aln
-git clean -dfx
-cp -a packaging/focal debian
-sbuild --chroot focal-amd64
-sbuild --chroot focal-amd64-armhf --host armhf
-sbuild --chroot focal-amd64-arm64 --host arm64
-cd ..
-mv *.deb ubuntu/dists/focal/pool
-
-# jammy 배포판 용으로 패키지 빌드 수행
-cd aln
-git clean -dfx
-cp -a packaging/jammy debian
-sbuild --chroot jammy-amd64
-sbuild --chroot jammy-amd64-armhf --host armhf
-sbuild --chroot jammy-amd64-arm64 --host arm64
-cd ..
-mv *.deb ubuntu/dists/jammy/pool
+tar cvfz aln.tar.gz aln
 ```
 
-이제 각 배포판 버전 및 arch에 맞게 Packages 파일을 생성합니다:
+이제 다음 옵션들을 사용하여 SRPM(.src.rpm) 패키지를 생성합니다.
+
+* `--spec`: SRPM을 빌드하는 데 사용할 spec 파일을 지정합니다
+* `--sources`: SRPM을 빌드하는 데 사용할 소스(단일 파일 또는 파일이 포함된 디렉토리)를 지정합니다 (`–-buildsrpm` 옵션과 함께 사용됨)
+* `--resultdir`: 결과 파일이 저장될 경로
+* `--buildsrpm`: spec(`–-spec ...`) 파일과 소스(`–-sources ...`)를 사용하여 SRPM을 빌드합니다
 
 ```sh
-cd ubuntu
-dpkg-scanpackages -m -a amd64 dists/focal/pool > dists/focal/main/binary-amd64/Packages
-dpkg-scanpackages -m -a arm64 dists/focal/pool > dists/focal/main/binary-arm64/Packages
-dpkg-scanpackages -m -a armhf dists/focal/pool > dists/focal/main/binary-armhf/Packages
-dpkg-scanpackages -m -a amd64 dists/jammy/pool > dists/jammy/main/binary-amd64/Packages
-dpkg-scanpackages -m -a arm64 dists/jammy/pool > dists/jammy/main/binary-arm64/Packages
-dpkg-scanpackages -m -a armhf dists/jammy/pool > dists/jammy/main/binary-armhf/Packages
+mock -r fedora-40-x86_64 --spec=aln/packaging/aln.spec --sources=. --resultdir=. --buildsrpm
 ```
 
-제공해야 할 모든 파일들에 대한 준비가 끝났으니 이제 `ubuntu` 디렉토리를 웹서버를 통해 제공하면 됩니다.
+위 명령을 수행하고 나면 현재 디렉토리에 SRPM 파일(aln-0.1.1-1.fc40.src.rpm)이 생성됩니다. 이제 이 파일을 이용해 바이너리 RPM 패키지를 생성할 수 있습니다.
 
-ALN의 경우 별도의 웹서버를 따로 운영하지 않고 Github에서 제공하는 정적 웹페이지 서비스인 Github Pages를 통해 배포하고 있습니다. <https://github.com/webispy/aln/tree/gh-pages/ubuntu>에서 웹페이지를 통해 제공하는 전체 파일들을 확인할 수 있습니다.
+* `--resultdir`: 결과 파일이 저장될 경로
+* `--rebuild`: rebuild the specified SRPM(s)
 
-Github Pages를 통해 배포하는 방법에 대해 궁금하시면 ALN Github에 있는 Github Action 스크립트(<https://github.com/webispy/aln/blob/master/.github/workflows/ci.yaml>)를 참고 바랍니다. 이 스크립트에는 deb 패키지를 생성하는 과정도 모두 포함하고 있습니다.
-
-### /etc/apt/sources.list.d/aln.list
-
-웹서버를 통해 정상적으로 deb 패키지들을 배포하도록 설정 완료했으면 이제 `apt` 명령으로 설치가 되는지 확인해 봐야 하는데, Ubuntu에서는 패키지 서버에 대한 설정을 `/etc/apt/sources.list.d/` 디렉토리에서 관리하고 있습니다.
-
-ALN 패키지 저장소에 대한 설정을 추가하기 위해 `/etc/apt/sources.list.d/aln.list` 파일을 하나 생성합니다:
-
-```text
-deb [trusted=yes] https://webispy.github.io/aln/ubuntu/ focal main
+```sh
+mock -r fedora-40-x86_64 --resultdir=. --rebuild aln-*.src.rpm
 ```
 
-참고로, 위에서 생성한 패키지들이 모두 서명 과정을 생략하고 만들었기 때문에 `[trusted=yes]` 옵션을 추가해야 서명 검증 과정을 건너뛰고 사용할 수 있습니다.
+빌드가 끝나면 아래와 같이 생성된 패키지들을 확인할 수 있습니다.
+
+```sh
+$ ls *.rpm
+aln-0.1.1-1.fc40.src.rpm
+aln-0.1.1-1.fc40.x86_64.rpm
+aln-debuginfo-0.1.1-1.fc40.x86_64.rpm
+aln-debugsource-0.1.1-1.fc40.x86_64.rpm
+aln-devel-0.1.1-1.fc40.x86_64.rpm
+aln-libs-0.1.1-1.fc40.x86_64.rpm
+aln-libs-debuginfo-0.1.1-1.fc40.x86_64.rpm
+```
+
+#### mock troubleshooting
+
+일반적으로 CI/CD 환경 구성을 위해 docker 환경과 Github action을 많이 사용하는데, 패키징을 검증하기 위해 docker 안에서 mock을 실행하거나 Github Action runner안에서 mock을 실행 할 수 있습니다. 아무 이슈 없이 정상적으로 실행되면 좋겠지만, mock에서 overlayfs를 사용해서 chroot를 접근하기 때문에 때때로 문제가 발생합니다.
+
+이를 해결하기 위해서는 기본으로 docker container 실행시 `--privileged` 옵션이 필요하고, overlayfs로 사용되는 `/var/lib/mock` 경로를 `-v` 옵션을 통해 volume으로 설정해야 합니다. 그리고 mock 내부에서 `fuse-overlayfs`를 사용하도록 추가로 설정이 필요합니다.
+
+```sh
+docker run -it --rm -v /var/lib/mock --privileged fedora:latest
+```
+
+```sh
+# (root in Docker)
+dnf update -y
+dnf install -y mock git fuse-overlayfs
+```
+
+아래를 참고해서 `~/.config/containers/storage.conf` 파일을 생성합니다.
+
+```sh
+# (root in Docker)
+$ mkdir -p ~/.config/containers
+$ vi ~/.config/containers/storage.conf
+[storage]
+driver = "overlay"
+[storage.options]
+mount_program = "/usr/bin/fuse-overlayfs"
+```
+
+이제 mock 명령으로 패키지를 생성할 수 있습니다.
+
+```sh
+# (root in Docker)
+mock -r fedora-40-x86_64 --init
+mock -r fedora-40-x86_64 --spec=aln/packaging/aln.spec \
+                         --sources=. --resultdir=. --buildsrpm
+mock -r fedora-40-x86_64 --resultdir=. --rebuild aln-*.src.rpm
+```
+
+ALN에서는 Github Action을 통해 CI/CD를 사용하는데, Runner 안에서 위와 같이 mock을 실행하기 위한 설정을 사용하고 있습니다. 자세한 내용은 ALN의 Github Action 스크립트(<https://github.com/webispy/aln/blob/master/.github/workflows/ci.yaml>)를 참고 바랍니다.
+
+## 배포하기
+
+앞의 과정을 통해 rpm 파일을 정상적으로 만들었으면 이제 배포를 해야 합니다. rpm 파일 자체를 그대로 배포할 수도 있겠지만, 그렇게 하면 매번 파일을 업로드/다운로드 해야 하는 불편함이 있고 의존성 패키지에 대해서도 따로 관리해야 합니다.
+
+일반적인 `dnf install` 명령을 통해 패키지를 설치하는 것처럼, 우리가 만든 패키지도 동일한 방식으로 설치할 수 있다면 더욱 편리할 것입니다.
+
+`dnf` 명령은 HTTP/HTTPS를 통해 패키지 저장소 서버에서 패키지 인덱스 정보 파일(`repodata`)을 가져와 내부에 저장하고 있다가 `dnf install`로 패키지 설치를 요청 받으면 저장된 인덱스 정보를 이용해 해당 패키지의 다운로드 URL을 얻어서 패키지 파일을 다운로드 받아 설치합니다.
+
+따라서, 우리가 만든 패키지에 대한 정보 파일과 패키지 파일들을 웹서버를 통해 제공하면 `dnf install` 명령으로 패키지 설치를 가능하게 할 수 있습니다.
+
+### createrepo
+
+`createrepo` 명령은 rpm 패키지들을 분석해서 `repodata`(패키지 인덱스 디렉토리 및 파일)를 생성합니다.
+
+앞에서 생성한 rpm 패키지들을 한 곳에 모아놓고 다음과 같이 `createrepo` 명령을 수행하면, 하위에 `repodata` 디렉토리가 생성되며 그 안에 인덱스 파일들이 생성됩니다.
+
+```sh
+$ ls
+aln-0.1.1-1.fc40.src.rpm
+aln-0.1.1-1.fc40.x86_64.rpm
+aln-debuginfo-0.1.1-1.fc40.x86_64.rpm
+aln-debugsource-0.1.1-1.fc40.x86_64.rpm
+aln-devel-0.1.1-1.fc40.x86_64.rpm
+aln-libs-0.1.1-1.fc40.x86_64.rpm
+aln-libs-debuginfo-0.1.1-1.fc40.x86_64.rpm
+
+$ mkdir -p fedora/40
+$ cp *.rpm fedora/40
+
+$ createrepo fedora/40
+
+$ ls fedora/40/repodata/
+20bec12d37df5c772df406819e6e6b476ea6faa0f900bcd484ef22e469f289db-filelists.xml.zst
+b89ce71877f2ca33ddddddf0a1426a2aee055c2fd5720816c1f8e0bc08670cd4-other.xml.zst
+e73db0d79aab240858727aabde5356fb7db40dbb0e940ab69289a013a8d1e7c1-primary.xml.zst
+repomd.xml
+```
+
+이제 `fedora` 디렉토리를 웹서버를 통해 제공하면 됩니다.
+
+ALN의 경우 별도의 웹서버를 따로 운영하지 않고 Github에서 제공하는 정적 웹페이지 서비스인 Github Pages를 통해 배포하고 있습니다. <https://github.com/webispy/aln/tree/gh-pages/fedora>에서 웹페이지를 통해 제공하는 전체 파일들을 확인할 수 있습니다.
+
+Github Pages를 통해 배포하는 방법에 대해 궁금하시면 ALN Github에 있는 Github Action 스크립트(<https://github.com/webispy/aln/blob/master/.github/workflows/ci.yaml>)를 참고 바랍니다. 이 스크립트에는 rpm 패키지를 생성하는 과정도 모두 포함하고 있습니다.
+
+### /etc/yum.repos.d/aln.repo
+
+웹서버를 통해 정상적으로 rpm 패키지들을 배포하도록 설정 완료했으면 이제 `dnf` 명령으로 설치가 되는지 확인해 봐야 하는데, Fedora에서는 패키지 서버에 대한 설정을 /etc/yum.repos.d/ 디렉토리에서 관리하고 있습니다.
+
+ALN 패키지 저장소에 대한 설정을 추가하기 위해 /etc/yum.repos.d/aln.repo 파일을 하나 생성합니다:
+
+```rpm-repo
+[aln]
+name=aln
+baseurl=https://webispy.github.io/aln/fedora/40
+enabled=1
+gpgcheck=0
+```
+
+참고로, 위에서 생성한 패키지들이 모두 서명 과정을 생략하고 만들었기 때문에 `gpgcheck=0` 옵션을 추가해야 서명 검증 과정을 건너뛰고 사용할 수 있습니다.
 
 이제 패키지 저장소가 추가되었으니 시스템의 패키지 인덱스 정보를 업데이트 하도록 아래 명령을 실행합니다.
 
 ```sh
-$ sudo apt update
-...
-Get:19 https://webispy.github.io/aln/ubuntu jammy/main amd64 Packages
-...
+$ sudo dnf update
+aln                                                              1.5 kB/s | 1.7 kB     00:01
 ```
-
-출력되는 로그를 확인해보면 새로 추가한 위 URL에서 패키지 정보를 정상적으로 가져오는 것을 확인할 수 있습니다.
 
 이제 아래 명령으로 패키지를 설치 및 삭제할 수 있습니다.
 
 ```sh
-sudo apt install aln libaln-dev
-sudo apt remove aln libaln-dev
+sudo dnf install aln aln-devel
+sudo dnf remove aln aln-devel
 ```
-
-## PPA
-
-Ubuntu는 사용자들이 만든 패키지를 다른 사용자들과 쉽게 공유할 수 있도록 PPA(Personal Package Archive)라는 서비스를 제공합니다. 이를 이용하면 별도의 웹서버 구축없이 패키지를 업로드하고 배포할 수 있습니다.
-
-위에서 직접 구축한 ALN 패키지 저장소를 이용하기 위해 사용자가 `/etc/apt/sources.list.d/aln.list` 파일을 직접 만들도록 가이드 했다면, PPA는 아래와 같이 명령을 통해 쉽게 저장소를 관리할 수 있습니다.
-
-PPA 추가:
-
-```sh
-sudo add-apt-repository ppa:repo_name
-```
-
-PPA 삭제:
-
-```sh
-sudo add-apt-repository -r ppa:repo_name
-```
-
-### PGP(Pretty Good Privacy) 키
-
-PPA 저장소를 생성하기에 앞서 OpenPGP 키를 생성해야 합니다. `gpg`(GNU Privacy Guard) 툴을 이용해서 OpenPGP 표준을 따르는 키를 생성하고 관리할 수 있습니다.
-
-키 생성:
-
-```sh
-$ gpg --gen-key
-...
-Real name: Inho Oh
-Email address: webispy@gmail.com
-You selected this USER-ID:
-    "Inho Oh <webispy@gmail.com>"
-
-Change (N)ame, (E)mail, or (O)kay/(Q)uit? O
-...
-password: ...
-...
-
-public and secret key created and signed.
-
-pub   rsa3072 2024-07-11 [SC] [expires: 2026-07-11]
-      1234567890ABCDEF1234567890ABCDEF12345678
-uid                      Inho Oh <webispy@gmail.com>
-sub   rsa3072 2024-07-11 [E] [expires: 2026-07-11]
-```
-
-키 조회:
-
-```sh
-$ gpg --fingerprint
-...
-/home/parallels/.gnupg/pubring.kbx
-----------------------------------
-pub   rsa3072 2024-07-11 [SC] [expires: 2026-07-11]
-      1234 5678 90AB CDEF 1234  5678 90AB CDEF 1234 5678
-
-uid           [ultimate] Inho Oh <webispy@gmail.com>
-sub   rsa3072 2024-07-11 [E] [expires: 2026-07-11]
-```
-
-이제 생성된 키를 Ubuntu 키서버에 키 등록합니다:
-
-```sh
-# pub key의 끝 8자리를 입력합니다
-$ gpg --keyserver keyserver.ubuntu.com --send-keys 12345678
-gpg: sending key 90ABCDEF12345678 to hkp://keyserver.ubuntu.com
-```
-
-### PPA 생성
-
-먼저 <https://launchpad.net/> 사이트 접속 후 회원가입을 진행해야 합니다. 화면 상단 오른쪽의 **Log in / Register**를 선택합니다.
-
-![Launchpad Homepage](ppa_01_launchpad_homepage.png)
-
-Ubuntu One 계정이 있으면 해당 계정으로 로그인 할 수 있습니다. 없으면 **I don't have an Ubuntu One account**를 선택해서 신규로 만들 수 있습니다.
-
-![Launchpad login](ppa_02_launchpad_login.png)
-
-로그인을 하게 되면 아래와 같이 기본 화면이 나타나는데, PPA를 생성하기 위해 화면 상단에서 사용자 이름을 선택해서 개인 화면으로 이동합니다.
-
-![Home after login](ppa_03_home_after_login.png)
-
-사용자 개인 화면에서 아래로 스크롤하면 Personal package archives 라는 섹션이 있는데, **Create a new PPA**를 선택합니다.
-
-![User home](ppa_04_home_create_ppa.png)
-
-URL로 사용할 이름과 표시할 이름을 설정한 후 **Activate** 버튼을 선택합니다.
-
-![Create PPA](ppa_05_fill_ppa_info.png)
-
-아래와 같이 PPA 페이지가 생성되었습니다. PPA에 패키지를 올리기 위해서는 위에서 생성한 OpenPGP키를 등록해야 합니다. 화면 상단에서 사용자 이름을 선택해서 다시 개인 화면으로 이동합니다.
-
-![PPA main](ppa_06_ppa_main.png)
-
-사용자 개인 화면 중간쯤에 **OpenPGP keys** 라는 섹션이 있습니다. 현재는 등록된 키가 없는데, 연필 모양의 아이콘을 선택해서 키 등록 화면으로 이동합니다.
-
-![User home for PGP](ppa_07_pgp_key_register.png)
-
-OpenPGP 키 등록 화면입니다. 위에서 키를 생성하고 이 키를 `gpg` 도구를 이용해 Ubuntu 키서버에 등록을 했기 때문에, 생성한 키의 Fingerprint 값을 입력하고 **Import Key** 버튼을 선택하면 키서버를 통해 Import가 진행됩니다.
-
-![Import PGP](ppa_08_pgp_key_import.png)
-
-키 값이 정상적으로 import 되면 아래와 같이 암호화된 메시지를 사용자의 email에 보냈고, 키를 confirm하기 위해서는 메시지 복호화 후 그 안에 있는 link를 따라가라는 알림이 표시됩니다.
-
-![PGP Imported](ppa_09_pgp_key_after_import.png)
-
-email을 확인해보면 아래와 같이 평문으로 된 내용 아래쪽에 `-----BEGIN PGP MESSAGE-----` 로 시작해서 `-----END PGP MESSAGE-----`로 끝나는 암호화된 부분이 있습니다. 해당 메시지를 복호화해서 메시지 안에 있는 URL에 접속해야 최종적으로 키가 등록됩니다.
-
-![Encrypted email](ppa_10_encrypted_email.png)
-
-메시지 복호화를 위해 암호화된 부분을 별도 파일로 저장합니다.
-
-```sh
-$ vi tmp.txt
------BEGIN PGP MESSAGE-----
-
-hQGMA5NEfSOB/OApAQv/ezl+bVTq89ekbcRjddY+opBZLEi3zijkRqk93BLbbiWv
-BbGTY1UwbByOFqRfbtR0eTuqSM6cbf/gZEJwSWaPmk5Yu3OnbmJxf2tv6l0uFGim
-XS9DyHthCj33BcKS6eWyUYGd4d0ojPBFc25Nh9T49DNEC5DHXxvg2ylNScrE4ytV
-VL2SHvyze9i1GNqKWqIkKZKQ46/e43tVdn7VGDxg4MxjpF9tCPnMiFzosCFk/A/C
-oxPIQtBBfMa9kG/dqIov+0g4TYjxrPeVqZRLclm2rgcX/7Ql363NU3mNquKl0l+F
-h1ra/KR1GdonpWDg/+6Cc6v33F8C5xYyiRkFgf5T+xXcGuG27JMubS/lcAvoE1EY
-qrpTevBVvMHqOsZVjM6hVX7h5El29YpJnkuQInbSNozP+nSoI5YSksmdK8ezIdmP
-Y5c4lojNee09nxnyI9enD865B588qe6YtghpX7ybYe6MV08wF/JLa32SpD85Usy+
-xUOxD1DpH2XC+2p6nQ080sCpAZ+f7k2C/yqnOMqWUPi98Sq7jDXresYwI5zUO3A0
-QNG3Ok5WLUw3NTtiaS50DCydhtpf+U+kQjwGLnzZFi+ZkFV69394HJqg0ubqvOg9
-arUUmKV2q/ll3Q8zqriFqlj3nB+/FUBJpF4Y/HTe9/ltCww+xI48O+UrDSd2mDZf
-CkZaYQExBo6WP0t5LdGZfmllLFVEJBSnydcA8S3ZVE4KLQdqwbQiFGcusdpZWBMJ
-kTC8QoUOMBBOKRpWdz7QvHlepKnZ4mFvkwFtdPVuCnEaLbrM8IbhA9zCP1zdKcN1
-9SS5R3KEbb+N9UDQ7c2lRMGf5u4BdbnYRn9nlqCbVLih4Qn3bKBzT4L7RV9xfTkG
-JwbdwnEplGhxOGO1lwItDHCPlF49Q+ugkOgfm/Y8Qdt0a4APf5dtqiLj78COo5+9
-8WTKdK49becs9PdRgAkA9LemtEO1YzsyaQC0ZzZUsvK4wD0l0cjM/ruP3Q==
-=He+1
------END PGP MESSAGE-----
-```
-
-gpg 도구를 이용해 복호화하면 아래와 같이 메시지를 확인할 수 있습니다. 이제 마지막에 있는 URL에 접속해서 최종적으로 키를 Confirm 처리합니다.
-
-```sh
-$ gpg --decrypt tmp.txt
-gpg: encrypted with 3072-bit RSA key, ID 90ABCDEF12345678, created 2024-07-11
-      "Inho Oh <webispy@gmail.com>"
-
-Here are the instructions for confirming the OpenPGP key registration that we
-received for use in Launchpad.
-
-Requester details:
-
-    User name    : Inho Oh
-    Email address: webispy@gmail.com
-
-Key details:
-
-    Key type    : 3072R
-    Fingerprint : 1234567890ABCDEF1234567890ABCDEF12345678
-
-UIDs:
-    webispy@gmail.com
-
-Please go here to finish adding the key to your Launchpad account:
-
-    https://launchpad.net/token/aBcDeFgHiJkLmNoPqRsT
-```
-
-URL에 접속하면 아래와 같이 키를 Confirm 할지 물어봅니다. **Continue** 버튼을 선택합니다.
-
-![PGP Key confirm](ppa_11_pgp_key_confirm.png)
-
-키가 성공적으로 등록 되었습니다. 이제 이 키를 이용해서 패키지를 PPA에 업로드 할 수 있습니다.
-
-![Key import success](ppa_12_home_with_pgpkey.png)
-
-### 패키지 업로드
-
-PPA에 업로드 하려면 `debuild` 명령을 통해 필요한 파일을 생성해야 합니다.
-
-```sh
-$ git clone https://github.com/webispy/aln.git
-$ cd aln
-
-# debian 패키지 디렉토리 준비 (from packaging/jammy, packaging/focal)
-$ cp -a packaging/jammy debian
-
-# PPA 업로드를 위한 changes 파일 생성
-# - 바이너리 패키지는 빌드할 필요가 없기 때문에 -S 옵션으로 소스 패키지만 생성합니다.
-# - .git 디렉토리는 불필요하기 때문에 제외시킵니다.
-$ debuild -S -I.git
-```
-
-`debuild`가 끝나면 상위 디렉토리에 아래 파일들이 생성됩니다.
-
-```sh
-$ ls
-aln_0.1.0~jammy.dsc
-aln_0.1.0~jammy.tar.gz
-aln_0.1.0~jammy_source.build
-aln_0.1.0~jammy_source.buildinfo
-aln_0.1.0~jammy_source.changes
-```
-
-이제 `dput` 명령으로 PPA에 패키지를 업로드 합니다. `aln_0.1.0~jammy_source.changes` 파일을 지정하면 관련된 파일들이 모두 자동으로 업로드 됩니다.
-
-```sh
-$ dput ppa:webispy/aln aln_0.1.0~jammy_source.changes
-Checking signature on .changes
-gpg: /home/parallels/git/my/aln_0.1.0~jammy_source.changes: Valid signature from 90ABCDEF12345678
-Checking signature on .dsc
-gpg: /home/parallels/git/my/aln_0.1.0~jammy.dsc: Valid signature from 90ABCDEF12345678
-Uploading to ppa (via ftp to ppa.launchpad.net):
-  Uploading aln_0.1.0~jammy.dsc: done.
-  Uploading aln_0.1.0~jammy.tar.gz: done.
-  Uploading aln_0.1.0~jammy_source.buildinfo: done.
-  Uploading aln_0.1.0~jammy_source.changes: done.
-Successfully uploaded packages.
-```
-
-업로드가 성공하면 아래와 같이 패키지가 Accept 되었다는 email을 확인할 수 있습니다. `debuild`로 패키지를 만들 때 jammy 버전으로 만들었는데, email 제목에 해당 버전에 대해 Accept 되었다는 것을 확인할 수 있습니다. focal 버전에 대해서도 동일하게 반복해서 업로드하면 됩니다.
-
-주의할점이 있는데,
-
-* debian/changelog를 작성한 사용자 정보가 PPA 사용자와 일치해야 합니다.
-* 업로드 후 PPA에서 패키지 빌드 오류로 인해 실패할 수 있는데, 오류 수정 후 다시 업로드할 때 반드시 버전(빌드 넘버/리비전)을 올려줘야 합니다. 같은 버전을 올리면 Reject 처리됩니다.
-
-![Accept email](ppa_13_upload_email.png)
-
-PPA 페이지에 가보면 패키지 목록에 ALN이 추가된 것을 확인할 수 있고, PPA를 추가하는 방법에 대한 가이드도 확인할 수 있습니다. 패키지 빌드 상태를 확인하기 위해 **View package details**를 선택합니다.
-
-![Package list](ppa_14_pkg_list.png)
-
-PPA의 빌드 서버에서 자원을 할당받아 패키지 빌드를 수행하게 되는데, 현재 상태는 대기중(Pending)이고, 노란색 시계 아이콘은 빌드 서버에서 빌드를 위해 큐에 들어가서 대기중인 상태를 의미합니다. 즉, 아직 빌드가 시작되지 않았음을 의미합니다.
-
-![Pending status - wait](ppa_15_pending_wait_status.png)
-
-일정 시간이 지나면 빌드 서버에서 빌드가 시작되고 빌드 상태 아이콘이 녹색 톱니바퀴로 변경됩니다. 현재 기본 arch가 기본으로 amd64만 설정되어 있기 때문에, amd64 환경으로만 빌드가 진행됩니다. **amd64**를 선택하면 빌드 로그를 확인할 수 있고, 차후 옵션에서 arm64, armhf, i386 등의 arch를 추가할 수 있습니다.
-
-![Pending status - wait](ppa_16_pending_build_status.png)
-
-빌드가 성공하고나서 바로 Publish되면 좋겠지만 PPA 내부적으로 지연이 있기 때문에 조금(때로는 1시간 이상...) 기다려야 합니다. 최종적으로 PPA에 Publish되면 아래와 같이 상태가 Pending -> Published로 변경되고, 빌드 상태도 완료를 의미하는 체크표시로 변경됩니다. 그리고 Published에는 시간이 표시됩니다.
-
-![Published](ppa_17_published.png)
-
-이제 PPA를 이용해서 ALN을 설치할 수 있습니다.
-
-```sh
-$ sudo add-apt-repository ppa:webispy/aln
-...
-Hit:10 https://ppa.launchpadcontent.net/webispy/aln/ubuntu jammy InRelease
-...
-
-$ sudo apt install aln libaln-dev
-...
-Get:1 https://ppa.launchpadcontent.net/webispy/aln/ubuntu jammy/main amd64 libaln0 amd64 0.1.0 [4,346 B]
-Get:2 https://ppa.launchpadcontent.net/webispy/aln/ubuntu jammy/main amd64 aln amd64 0.1.0 [5,310 B]
-Get:3 https://ppa.launchpadcontent.net/webispy/aln/ubuntu jammy/main amd64 libaln-dev amd64 0.1.0 [4,430 B]
-...
-```
-
-현재는 amd64 arch으로만 패키지를 빌드하고 있는데, 다른 arch를 추가하려면 아래와 같이 PPA 페이지에서 **Change details** 선택해서 옵션을 변경할 수 있습니다.
-
-![PPA Page - Change details](ppa_18_ppa_main_change_details.png)
-
-Change details 화면에서 스크롤를 내리면 Processors 섹션이 있습니다. 여기에서 원하는 항목들을 체크한 후 **Save** 버튼을 선택하면 됩니다. 이후 업로드되는 패키지에 대해서는 선택한 arch에 대해 바이너리 빌드를 모두 수행하게 됩니다.
-
-![Change details](ppa_19_change_processors.png)
-
-`packaging/noble`, `packaging/jammy`, `packaging/focal` 디렉토리를 각각 `debian` 디렉토리로 복사한 후 PPA에 업로드를 완료하면, 아래와 같이 각 배포판별 패키지가 패키지 목록에 정상적으로 나타나는 것을 확인할 수 있습니다.
-
-![Package list](ppa_20_pkg_dist_list.png)
-
-목록에 있는 패키지 하나를 선택해서 세부 내용을 확인해보면 위의 Processors에서 선택한 amd64, arm64 그리고 armhf 항목에 맞게 패키지가 추가로 빌드된 것을 확인할 수 있습니다. (i386은 PPA 관리자에 의해 제한된 것으로 보입니다.)
-
-![Package details](ppa_21_pkg_detail.png)
 
 ## 마무리
 
-지금까지 별도 웹 서버를 통한 배포와 PPA를 통한 배포, 이렇게 두 가지 방법에 대해 소개해 드렸습니다. 두 방법을 모두 활용하여 개발 버전은 CI/CD를 구축해 Github Pages로 패키지를 배포하고, 정식 릴리즈 버전은 PPA를 통해 배포하는 방식으로 적용하면 좋을 것 같습니다.
-
-이 글을 통해 deb 패키지를 만들고 배포하는 데 필요한 전반적인 과정을 이해하고, 자신이 개발한 소프트웨어를 더욱 쉽게 배포할 수 있기를 바랍니다.
+RPM 패키징은 처음에는 복잡해 보일 수 있지만, 각 단계를 이해하고 실습해보면 충분히 익힐 수 있는 과정입니다. 이 글이 Fedora나 다른 RPM 기반 배포판에서 소프트웨어를 패키징하고 배포하고자 하는 개발자들에게 유용한 가이드가 되길 바랍니다
