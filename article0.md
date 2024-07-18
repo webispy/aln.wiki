@@ -139,7 +139,7 @@ ALN의 경우 샘플 프로그램 실행시 추가 옵션을 통해 API 기능�
 
 ALN 라이브러리의 최종 배포 파일 구조는 아래와 같습니다. (HTML 기반의 API 문서는 <https://webispy.github.io/aln> 에서 확인할 수 있습니다.)
 
-```sh
+```text
 .
 └── usr
     ├── bin
