@@ -173,7 +173,7 @@ deb 패키지를 만들기 위해 필요한 항목들을 확인해보고 예제 
 
 먼저 패키징을 위한 파일들은 `debian` 디렉토리 밑에 위치해야 합니다.
 
-```sh
+```text
 .
 ├── CMakeLists.txt
 ├── debian
@@ -208,7 +208,7 @@ deb 패키지를 만들기 위해 필요한 항목들을 확인해보고 예제 
 
 `changelog` 파일은 패키지의 변경 사항을 기록하는 데 사용됩니다. 이 파일은 패키지의 각 릴리즈마다 어떤 변경이 있었는지, 누가 변경을 했는지, 언제 변경이 이루어졌는지 등의 정보를 포함합니다. `changelog` 파일은 패키지를 유지보수하고 관리하는 데 중요한 역할을 하며, 형식은 엄격하게 정의되어 있습니다.
 
-```c
+```text
 package (version) distribution; urgency=urgency
 
   * change details
@@ -218,7 +218,7 @@ package (version) distribution; urgency=urgency
 
 ALN 예제로 작성하면 아래와 같습니다.
 
-```c
+```text
 aln (0.1.0~jammy) jammy; urgency=medium
 
   * Initial release.
@@ -228,7 +228,7 @@ aln (0.1.0~jammy) jammy; urgency=medium
 
 새로운 버전을 배포하거나 리비전을 올릴 경우 기존파일의 윗부분에 내용을 추가하면 됩니다. `vi`와 같은 편집기로 직접 수정을 하거나 `dch`와 같은 changelog 작성 도구를 이용하면 됩니다.
 
-```c
+```text
 aln (0.1.0-1~jammy) jammy; urgency=medium
 
   * Fix typo in debian/control
@@ -402,7 +402,7 @@ ALN에서 설치하는 파일들을 정리 해보면 이 과정을 더 쉽게 �
 
 **배포할 파일 목록**:
 
-```sh
+```text
 .
 └── usr
     ├── bin
@@ -493,7 +493,7 @@ ALN의 경우, `packaging` 디렉토리 아래에 버전별로 `debian` 역할�
 
 디렉토리 구성:
 
-```sh
+```text
 .
 ├── include
 ├── packaging
@@ -523,7 +523,7 @@ Ubuntu에서는 deb 패키지를 관리 하거나 만들 수 있는 여러가지
 
 `deb` 패키지는 `dpkg` 도구를 이용해 설치, 제거 및 패키지 목록 확인 등을 할 수 있습니다. 앞부분에서 사용한 `apt install` 명령으로 패키지 설치를 진행할 경우 경우, 네트워크를 통해 필요한 패키지를 먼저 다운로드 받은 후 내부적으로 `dpkg` 명령을 통해 실제로 패키지를 설치하게 됩니다.
 
-```sh
+```text
 dpkg -i package.deb : 패키지 설치
 dpkg -r package     : 패키지 제거
 dpkg -l             : 설치된 전체 패키지 목록 확인
