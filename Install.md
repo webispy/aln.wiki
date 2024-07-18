@@ -141,7 +141,7 @@ Edit `vcpkg-configuration.json` file:
     {
       "kind": "git",
       "repository": "https://github.com/webispy/aln-vcpkg-registry",
-      "baseline": "f929043290a441ba01bdf06e122eb57e6ada4855",
+      "baseline": "f9a9fb7f966d25738aa095baa969ff757442735b",
       "packages": [ "aln" ]
     }
   ]
