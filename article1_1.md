@@ -1,16 +1,5 @@
 # Ubuntu Linux에 deb 패키지로 배포하기 (하)
 
-목차
-
-* [배포](#배포)
-  * [dpkg-scanpackages](#dpkg-scanpackages)
-  * [/etc/apt/sources.list.d/aln.list](#etcaptsourceslistdalnlist)
-* [PPA](#ppa)
-  * [PGP(Pretty Good Privacy) 키](#pgppretty-good-privacy-키)
-  * [PPA 생성](#ppa-생성)
-  * [패키지 업로드](#패키지-업로드)
-* [마무리](#마무리)
-
 ## 배포
 
 앞의 과정을 통해 deb 파일을 정상적으로 만들었으면 이제 배포를 해야 합니다. deb 파일 자체를 그대로 배포할 수도 있겠지만, 그렇게 하면 매번 파일을 업로드/다운로드 해야 하는 불편함이 있고 파일명 자체로는 배포판 버전을 알 수 없기 때문에 이 파일이 22.04(Jammy)용인지 20.04(Focal)용인지 알기가 쉽지 않습니다.
