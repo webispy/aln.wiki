@@ -1,21 +1,5 @@
 # Windows에 vcpkg custom registry를 통해 배포하기
 
-목차
-
-* [vcpkg](#vcpkg)
-  * [디렉토리 구조](#디렉토리-구조)
-  * [vcpkg 특징](#vcpkg-특징)
-* [패키지 만들기](#패키지-만들기)
-  * [vcpkg.json](#vcpkgjson)
-  * [portfile.cmake](#portfilecmake)
-  * [포트 작성](#포트-작성)
-* [Custom registry](#custom-registry)
-  * [Registry 생성](#registry-생성)
-  * [Registry를 이용한 패키지 설치](#registry를-이용한-패키지-설치)
-    * [클래식 모드](#클래식-모드)
-    * [매니페스트 모드](#매니페스트-모드)
-* [마무리](#마무리)
-
 Windows 환경에서 C/C++ 프로젝트를 진행할 때, 라이브러리 관리는 종종 개발자들에게 골치 아픈 문제가 되곤 합니다. 이러한 문제를 해결하기 위해 Microsoft에서 개발한 vcpkg는 Windows, Linux, macOS에서 C/C++ 라이브러리를 쉽게 획득, 빌드 및 설치할 수 있게 해주는 강력한 패키지 관리자로 자리 잡았습니다.
 
 vcpkg의 기본 기능만으로도 많은 개발자들의 고민을 해결해주었지만, 때로는 공식 포트에 포함되지 않은 사용자 정의 라이브러리나 특정 버전의 패키지를 관리해야 할 필요가 있습니다. 이럴 때 사용할 수 있는 것이 바로 vcpkg custom registry입니다.
