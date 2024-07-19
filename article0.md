@@ -100,7 +100,7 @@ Libs: -L${libdir} -lXdmcp
 
 `.pc` 파일에 기술된 내용은 아래와 같이 `pkg-config` 명령을 통해 직접 값을 얻을 수 있으며, 이를 이용하면 xdmcp 라이브러리를 사용한 어플리케이션을 쉽게 빌드할 수 있습니다.
 
-```sh
+```bash
 $ pkg-config --cflags --libs xdmcp
 -lXdmcp
 
@@ -112,7 +112,7 @@ xdmcp 라이브러리 하나만 사용하는 예제라 `pkg-config` 없이 직�
 
 아래는 예제 라이브러리인 ALN에서 제공하는 `aln.pc` 파일에 대한 pkg-config 결과입니다.
 
-```sh
+```bash
 $ pkg-config --cflags --libs aln.pc
 -I/usr/include/aln -I/usr/include/glib-2.0 -I/usr/lib/aarch64-linux-gnu/glib-2.0/include -laln -lglib-2.0
 ```
@@ -207,7 +207,7 @@ Linux에서 사용되는 Shared library는 `.so` 형태의 파일 이름을 가�
 
 `.so` 파일의 경우 일반적으로 3개의 파일을 같이 제공합니다. 아래는 ALN 라이브러리에서 제공하는 파일들입니다.
 
-```sh
+```bash
 libaln.so -> libaln.so.0
 libaln.so.0 -> libaln.so.0.1.0
 libaln.so.0.1.0
@@ -224,7 +224,7 @@ libaln.so.0.1.0
 
 경우에 따라 1,2번 모두에 해당할 수도 있으니 2개 파일을 각각 제공하는 것보다 Symbolic link로 제공하는 것이 더 효율적일 것입니다.
 
-```sh
+```bash
 libaln.so -> libaln.so.0.1.0
 libaln.so.0.1.0
 ```
@@ -233,7 +233,7 @@ libaln.so.0.1.0
 
 그렇기 때문에, Linux 시스템에 아래와 같이 같은 이름의 라이브러리인데 major 버전이 다른 파일들이 존재할 수 있지만, 같은 major 버전의 라이브러리는 일반적으로 최신 버전 1개만 존재합니다.
 
-```sh
+```bash
 libaln.so.0 -> libaln.so.0.1.1
 libaln.so.0.1.0 -> 불필요한 파일
 libaln.so.0.1.1
@@ -243,7 +243,7 @@ libaln.so.1.0.0
 
 만약 ALN 라이브러리 내부에서 버그 패치 등이 발생해서 0.1.1 버전이 새로 배포되었다고 가정해 봅시다.
 
-```sh
+```bash
 libaln.so.0.1.0 (기존)
 libaln.so.0.1.1 (신규)
 ```
@@ -254,7 +254,7 @@ libaln.so.0.1.1 (신규)
 
 자, 다시 `libaln.so.0.1.0` 파일로 돌아가서, 이 라이브러리 파일을 `readelf` 라는 툴을 이용해 내용을 살펴보면 아래와 같은 결과를 확인할 수 있습니다.
 
-```sh
+```bash
 $ readelf -d libaln.so.0.1.0
 ...
   Tag        Type                         Name/Value
@@ -268,7 +268,7 @@ $ readelf -d libaln.so.0.1.0
 
 마찬가지로, ALN 라이브러리를 통해 어플리케이션을 빌드한 후 `readelf` 툴을 이용해서 어플리케이션 정보를 확인해 보면 아래와 같이 `NEEDED` 항목에 `libaln.so.0.1.0` 이 아니라 `SONAME`인 `libaln.so.0`이 사용된 것을 확인할 수 있습니다.
 
-```sh
+```bash
 $ readelf -d /usr/bin/aln
 ...
   Tag        Type                         Name/Value
@@ -283,7 +283,7 @@ $ readelf -d /usr/bin/aln
 
 따라서 라이브러리 배포시 아래처럼 파일을 구성하게 됩니다.
 
-```sh
+```bash
 # libaln v0.1.0
 libaln.so -> libaln.so.0
 libaln.so.0 -> libaln.so.0.1.0
@@ -387,21 +387,21 @@ ALN_API aln_bar_draw();
 
 라이브러리를 개발할 때, 유닛 테스트나 샘플 애플리케이션을 통해 직접 실행하여 라이브러리의 동작을 확인하는 경우가 많습니다. 이 과정에서 다음과 같은 에러 메시지를 자주 마주친 경험이 있을 것입니다.
 
-```sh
+```bash
 $ ./aln
 ./aln: error while loading shared libraries: libaln.so.0: cannot open shared object file: No such file or directory
 ```
 
 심지어 실행 파일인 `aln`과 라이브러리 파일인 `libaln.so.0`이 같은 디렉토리 안에 있는데도 실행이 되지 않습니다.
 
-```sh
+```bash
 $ ls
 aln  libaln.so  libaln.so.0  libaln.so.0.1.0
 ```
 
 이는 링커가 기본적으로 설정된 시스템 라이브러리 경로(`/lib`, `/usr/lib` 등)에서만 라이브러리를 찾으려고 하기 때문입니다. 아래와 같이 디버깅 옵션을 켜고 실행을 하면 어떤 경로를 찾는지 확인할 수 있습니다.
 
-```sh
+```bash
 $ LD_DEBUG=libs ./aln
       4068: find library=libaln.so.0 [0]; searching
       4068:  search cache=/etc/ld.so.cache
@@ -417,7 +417,7 @@ $ LD_DEBUG=libs ./aln
 
 위와 같은 상황에서 일반적으로 `LD_LIBRARY_PATH` 환경 변수를 설정하여 문제를 해결할 수 있습니다.
 
-```sh
+```bash
 # 환경변수에 현재 디렉토리를 설정하고 aln 실행
 $ LD_LIBRARY_PATH=. ./aln
 
@@ -438,13 +438,13 @@ $ LD_DEBUG=libs LD_LIBRARY_PATH=. ./aln
 
 컴파일 과정에서 아래와 같이 `-Wl,-rpath,{path}` 옵션을 통해 경로를 설정할 수 있습니다.
 
-```sh
+```bash
 gcc -o myapp myapp.c -Wl,-rpath,/path/to/libs -L/path/to/libs -lmylib
 ```
 
 아래는 `rpath`가 적용된 aln 실행파일을 `readelf` 명령으로 확인해본 결과입니다.
 
-```sh
+```bash
 $ readelf -d build/tool/aln
 ...
   Tag        Type                         Name/Value
@@ -460,7 +460,7 @@ $ readelf -d build/tool/aln
 
 이제 유닛 테스트나 샘플 애플리케이션 실행시 별다른 설정 없이 바로 실행하면 에러 없이 정상적으로 라이브러리를 찾아서 실행됩니다.
 
-```sh
+```bash
 $ LD_DEBUG=libs ./aln
       6659:	find library=libaln.so.0 [0]; searching
       6659:	 search path=.../home/parallels/git/my/aln/build/src:tls/aarch64/atomics:tls/aarch64
@@ -481,7 +481,7 @@ $ LD_DEBUG=libs ./aln
 
 1. 먼저 프로젝트에 정의된 CMakeLists.txt 스크립트를 이용해서 빌드 configuration을 진행합니다. 결과물은 하위의 build 디렉토리에 생성됩니다.
 
-```sh
+```bash
 $ cmake -S . -B build -DCMAKE_INSTALL_PREFIX=/usr
 -- The C compiler identification is GNU 11.4.0
 -- The CXX compiler identification is GNU 11.4.0
@@ -505,7 +505,7 @@ $ cmake -S . -B build -DCMAKE_INSTALL_PREFIX=/usr
 
 2. 다음으로 위에서 생성된 빌드 configuration을 기반으로 실제 빌드를 진행합니다.
 
-```sh
+```bash
 $ cmake --build build --parallel
 [ 16%] Building C object src/CMakeFiles/libaln.dir/aln.c.o
 [ 33%] Linking C shared library libaln.so
@@ -520,7 +520,7 @@ $ cmake --build build --parallel
 
 3. 생성된 실행 파일들에는 `rpath` 정보가 모두 삽입되어 있기 때문에, 직접 유닛 테스트 및 샘플 애플리케이션을 실행할 수 있습니다.
 
-```sh
+```bash
 $ cd build && make test && cd -
 Running tests...
 Test project /home/parallels/git/my/aln/build
@@ -541,7 +541,7 @@ $ ./build/tool/aln
 
 4. 배포할 파일들을 생성합니다. 여기서 생성된 파일들은 `rpath` 정보가 빠져있습니다. 참고로 `DESTDIR` 환경 변수를 설정하지 않으면 시스템(`/usr/` 경로)에 바로 설치됩니다. 이제 생성된 `out` 디렉토리에 있는 파일들을 묶어서 배포하면 됩니다.
 
-```sh
+```bash
 $ DESTDIR=out cmake --install build
 -- Install configuration: ""
 -- Installing: out/usr/include/aln/
@@ -564,7 +564,7 @@ macOS에서 사용되는 Shared library는 `.dylib` 형태의 파일 이름을 �
 1. 파일 확장자: `.so` 대신 `.dylib`를 사용합니다.
 2. 버전 관리: Linux와 유사하게 symbolic link를 사용하지만, 확장자가 다르기 때문에 형태가 약간 다릅니다.
 
-```sh
+```bash
 libaln.0.dylib -> libaln.0.1.0.dylib
 libaln.dylib -> libaln.0.dylib
 libaln.0.1.0.dylib
@@ -602,7 +602,7 @@ int main() { return get_num(); }
 
 컴파일 및 실행:
 
-```sh
+```bash
 gcc -dynamiclib -o libget_num.dylib get_num.c
 gcc -o main main.c -L . -lget_num
 ./main
@@ -610,7 +610,7 @@ gcc -o main main.c -L . -lget_num
 
 Linux에서는 `LD_LIBRARY_PATH` 등을 설정해야 동작했는데, macOS에서는 정상적으로 실행됩니다. `otool`로 확인해보면 아무런 경로 정보 없이 라이브러리 파일 이름(실제로는 `LC_ID_DYLIB` 항목에 설정된 이름)이 그대로 적용된 것을 확인할 수 있습니다.
 
-```sh
+```bash
 $ otool -L libget_num.dylib
 libget_num.dylib:
         libget_num.dylib (compatibility version 0.0.0, current version 0.0.0)
@@ -624,7 +624,7 @@ main:
 
 그러나, 아래와 같이 다른 디렉토리에서 실행하면 실행할 수 없다는 에러가 발생합니다.
 
-```sh
+```bash
 $ mkdir sub && cd sub
 $ ../main
 dyld[27832]: Library not loaded: libget_num.dylib
@@ -635,7 +635,7 @@ dyld[27832]: Library not loaded: libget_num.dylib
 
 이 때 `install_name_tool`을 이용해 `@executable_path`를 적용하면 실행할 수 있게 만들 수 있습니다.
 
-```sh
+```bash
 $ install_name_tool -change libget_num.dylib @executable_path/libget_num.dylib main
 
 $ otool -L main
@@ -674,7 +674,7 @@ int main() { return get_num(); }
 
 컴파일 및 실행: `libget_even_num.dylib` -> `libget_num.dylib` -> `main`
 
-```sh
+```bash
 gcc -dynamiclib -o libget_even_num.dylib get_even_num.c
 gcc -dynamiclib -o libget_num.dylib get_num.c -L. -lget_even_num
 gcc -o main main.c -L . -lget_num
@@ -683,7 +683,7 @@ gcc -o main main.c -L . -lget_num
 
 이번에도 정상적으로 실행이 됩니다. 그러나, 하위 디렉토리에서 실행할 경우 `@executable_path`를 설정했음에도 정상적으로 실행되지 않습니다.
 
-```sh
+```bash
 $ install_name_tool -change libget_num.dylib @executable_path/libget_num.dylib main
 
 $ otool -L main
@@ -701,7 +701,7 @@ dyld[38258]: Library not loaded: libget_even_num.dylib
 
 그 이유는 `main`에서 의존하고 있는 `libget_num.dylib`는 `@executable_path`를 통해 정상적으로 찾을 수 있지만, `libget_num.dylib`가 의존하고 있는 `libget_even_num.dylib`는 찾을 수 없기 때문입니다.
 
-```sh
+```bash
 $ otool -L libget_num.dylib
 libget_num.dylib:
         libget_num.dylib (compatibility version 0.0.0, current version 0.0.0)
@@ -716,7 +716,7 @@ libget_even_num.dylib:
 
 이 때 `install_name_tool`을 이용해 `libget_num.dylib` 라이브러리에 `@loader_path`를 적용하면 실행할 수 있게 만들 수 있습니다.
 
-```sh
+```bash
 $ install_name_tool -change libget_even_num.dylib @loader_path/libget_even_num.dylib libget_num.dylib
 
 $ otool -L libget_num.dylib
@@ -730,7 +730,7 @@ libget_num.dylib:
 
 Linux와 유사하게 macOS에서도 `rpath` 정보를 추가할 수 있습니다.
 
-```sh
+```bash
 $ gcc -dynamiclib -o libget_even_num.dylib get_even_num.c -install_name @rpath/libget_even_num.dylib
 
 $ otool -L libget_even_num.dylib
@@ -762,7 +762,7 @@ $ gcc -o main main.c -L. -Wl,-rpath,$PWD -lget_num
 
 이제 실행해보면 현재 디렉토리 뿐만 아니라 다른 디렉토리에서도 별다른 설정없이 정상적으로 실행되는 것을 확인할 수 있습니다.
 
-```sh
+```bash
 ./main
 
 mkdir sub && cd sub
