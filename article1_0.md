@@ -1,30 +1,5 @@
 # Ubuntu Linux에 deb 패키지로 배포하기 (상)
 
-목차
-
-* [패키지 파일](#패키지-파일)
-  * [deb 파일 구성](#deb-파일-구성)
-  * [deb 파일 내용 확인 방법](#deb-파일-내용-확인-방법)
-* [패키지 이름 규칙](#패키지-이름-규칙)
-* [패키지 정의하기](#패키지-정의하기)
-  * [changelog](#changelog)
-  * [control](#control)
-  * [rules](#rules)
-  * [\*.install](#install)
-    * [aln 패키지](#aln-패키지)
-    * [libaln0 패키지](#libaln0-패키지)
-    * [libaln-dev 패키지](#libaln-dev-패키지)
-  * [여러 배포판 버전 대응](#여러-배포판-버전-대응)
-* [패키지 도구](#패키지-도구)
-  * [dpkg](#dpkg)
-  * [dpkg-buildpackage](#dpkg-buildpackage)
-  * [gbp (git-buildpackage)](#gbp-git-buildpackage)
-  * [sbuild](#sbuild)
-  * [sbuild 설정](#sbuild-설정)
-  * [sbuild를 이용한 패키징](#sbuild를-이용한-패키징)
-  * [sbuild troubleshooting](#sbuild-troubleshooting)
-* [마무리](#마무리)
-
 오픈 소스 세계에서 Ubuntu는 가장 인기 있는 Linux 배포판 중 하나입니다. CI/CD에 많이 사용되는 Github Action runner에서도 기본 Linux 이미지로 Ubuntu를 사용하고 있습니다. 따라서 우리가 만든 라이브러리를 Ubuntu 사용자들이 쉽게 설치하고 사용할 수 있게 하는 것은 중요하며, 이를 위한 가장 효과적인 방법 중 하나가 바로 deb 패키지를 통한 배포입니다.
 
 deb 패키지는 Debian 계열 Linux 배포판(Ubuntu 포함)에서 사용되는 소프트웨어 패키지 형식입니다. 이 형식을 사용하면 사용자들이 `apt` 또는 `dpkg` 명령어를 통해 쉽게 소프트웨어를 설치, 업그레이드, 제거할 수 있습니다. 또한 의존성 관리, 설치 후 스크립트 실행 등 다양한 기능을 제공하여 소프트웨어 배포를 더욱 효율적으로 만들어줍니다.
