@@ -1,559 +1,414 @@
-# macOS에 Homebrew TAP을 통해 bottle 패키지 배포하기
+# Ubuntu Linux에 deb 패키지로 배포하기 (하)
 
 목차
 
-* [Homebrew](#homebrew)
-  * [용어](#용어)
-  * [디렉토리 구조](#디렉토리-구조)
-  * [brew](#brew)
-* [패키지 만들기](#패키지-만들기)
-  * [Formula 작성](#formula-작성)
-* [Tap 배포하기](#tap-배포하기)
-  * [Tap 배포를 위한 저장소 준비](#tap-배포를-위한-저장소-준비)
-  * [Tap을 통해 Formula 배포하기](#tap을-통해-formula-배포하기)
-  * [배포한 Formula 설치](#배포한-formula-설치)
+* [배포](#배포)
+  * [dpkg-scanpackages](#dpkg-scanpackages)
+  * [/etc/apt/sources.list.d/aln.list](#etcaptsourceslistdalnlist)
+* [PPA](#ppa)
+  * [PGP(Pretty Good Privacy) 키](#pgppretty-good-privacy-키)
+  * [PPA 생성](#ppa-생성)
+  * [패키지 업로드](#패키지-업로드)
 * [마무리](#마무리)
 
-Homebrew는 macOS를 위한 오픈 소스 패키지 관리자로, 개발자들 사이에서 필수 도구로 자리 잡았습니다. CLI 인터페이스를 통해 다양한 소프트웨어를 쉽게 설치, 업데이트, 관리할 수 있게 해주며, 의존성 문제도 자동으로 해결됩니다. 이러한 편의성 덕분에 Homebrew는 macOS 사용자들, 특히 개발자들에게 없어서는 안 될 도구가 되었습니다.
+## 배포
 
-이번 글에서는 이전에 소개한 ALN(Amazing Lucky Numbers) 라이브러리를 macOS용 Homebrew 패키지로 만들고, TAP을 통해 bottle로 배포하는 과정을 상세히 다루겠습니다. Formula 작성, bottle 빌드, TAP 저장소 설정, 그리고 최종적으로 사용자들이 쉽게 설치할 수 있도록 패키지를 배포하는 방법까지 단계별로 설명하겠습니다.
+앞의 과정을 통해 deb 파일을 정상적으로 만들었으면 이제 배포를 해야 합니다. deb 파일 자체를 그대로 배포할 수도 있겠지만, 그렇게 하면 매번 파일을 업로드/다운로드 해야 하는 불편함이 있고 파일명 자체로는 배포판 버전을 알 수 없기 때문에 이 파일이 22.04(Jammy)용인지 20.04(Focal)용인지 알기가 쉽지 않습니다.
 
-## Homebrew
+일반적으로 `apt install` 명령을 통해 패키지를 설치하듯이 우리가 만든 패키지도 설치가 가능하면 더 좋을 것입니다.
 
-### 용어
+`apt` 명령은 HTTP/HTTPS를 통해 패키지 저장소 서버에서 패키지 인덱스 정보 파일(`Packages`)을 가져와 내부에 저장하고 있다가 `apt install`로 패키지 설치를 요청 받으면 저장된 인덱스 정보를 이용해 해당 패키지의 다운로드 URL을 얻어서 패키지 파일을 다운로드 받아 설치합니다.
 
-Homebrew는 맥주 양조에서 영감을 받아 이름이 지어졌으며, 많은 용어들이 맥주 제조 과정과 관련이 있습니다. 실제로 `brew` 명령으로 패키지를 설치할 때 터미널에 맥주 아이콘이 표시됩니다.
+따라서, 우리가 만든 패키지에 대한 정보 파일과 패키지 파일들을 웹서버를 통해 제공하면 `apt install` 명령으로 패키지 설치를 가능하게 할 수 있습니다.
 
-각 용어에 대해 Homebrew에서의 의미와 맥주 양조에서의 의미를 함께 설명하면 다음과 같습니다.
+### dpkg-scanpackages
 
-* **Homebrew**: macOS를 위한 오픈 소스 패키지 관리 시스템
-  * 가정에서 직접 만드는 수제 맥주
-* **Brew**: 패키지를 설치하거나 관리하는 주요 명령어
-  * 맥주를 만드는 과정 자체
-* **Formula**: 패키지 설치 방법을 정의한 Ruby 스크립트 파일
-  * 맥주 제조를 위한 재료와 방법을 기술한 레시피
-* **Cellar**: Homebrew가 패키지를 설치하는 디렉토리 (기본 위치: Intel mac - /usr/local/Cellar, Apple Silicon Mac - /opt/homebrew/Cellar)
-  * 맥주를 저장하고 숙성시키는 공간
-* **Keg**: Cellar 내의 특정 버전의 패키지 설치 디렉토리
-  * 맥주를 저장하고 서빙하는 데 사용되는 통
-* **Tap**: 공식 저장소 외에 사용자가 추가하여 사용할 수 있는 Formula 저장소
-  * 맥주를 따르는 데 사용되는 밸브나 꼭지
-* **Cask**: GUI 애플리케이션을 관리하기 위한 Homebrew의 확장 기능
-  * 대량의 맥주를 저장하고 운반하는 데 사용되는 큰 통
-* **Bottle**: 미리 컴파일된 패키지 버전으로, 설치 시간을 크게 단축시킴
-  * 맥주를 담아 판매하거나 보관하는 유리병
+`dpkg-scanpackages` 명령은 deb 패키지들을 분석해서 `Packages` 파일(패키지 인덱스 파일)을 생성합니다.
 
-Homebrew 기반의 패키지를 만들어서 배포하는 과정을 맥주 용어로 다시 설명하면 아래와 같습니다.
+앞에서 생성한 deb 패키지들을 한곳에 모아놓고 다음과 같이 `dpkg-scanpackages` 명령을 수행하면 Packages 파일이 생성되는 것을 확인할 수 있습니다.
 
-1. 패키지 생성 스크립트 정의
-   * 맥주 제조를 위한 재료와 방법을 기술한 레시피(Formula) 작성
-2. 패키지 빌드 및 저장소(Github Release)에 업로드
-   * 맥주를 제조한 후 유리병(Bottle)에 담아 준비
-3. Github 저장소를 이용해 Tap 추가 및 패키지 설치
-   * 맥주 양조장을 통해 맥주를 받아옴(Tap). 병으로 바로 받거나(Bottle) 레시피(Formula)로 직접 제조
+```sh
+$ ls
+aln_0.1.0~jammy_amd64.deb
+aln-dbg_0.1.0~jammy_amd64.deb
+libaln0_0.1.0~jammy_amd64.deb
+libaln0-dbg_0.1.0~jammy_amd64.deb
+libaln-dev_0.1.0~jammy_amd64.deb
 
-### 디렉토리 구조
+$ dpkg-scanpackages . > Packages
+```
 
-Apple Silicon Mac 기준으로 Homebrew는 `/opt/homebrew` 디렉토리를 사용하는데, 세부 디렉토리는 아래와 같습니다.
+일반적으로 deb 파일들은 `dists/{dist-name}/pool/` 디렉토리에 모아 놓고, Packages 파일은 `dists/{dist-name}/{repository}/binary-{arch}/` 디렉토리에 생성합니다. 여기서 `{dist-name}`은 배포판 이름이고, `{repository}`는 각 패키지의 라이센스 및 사용 조건에 따라 분류됩니다. 개인이 만든 오픈소스를 패키징하여 배포하려는 경우 `main`을 사용해도 문제가 없습니다.
 
-* `/opt/homebrew/` (Git 저장소): 이 디렉토리는 Homebrew의 루트 디렉토리이며, 동시에 Git 저장소입니다. 이를 통해 Homebrew 자체의 업데이트와 버전 관리가 이루어집니다.
-* `/opt/homebrew/bin/`: Homebrew로 설치한 패키지의 실행 파일들이 심볼릭 링크로 위치합니다.
-* `/opt/homebrew/Cellar/`: 실제 패키지들이 설치되는 장소입니다. 각 패키지는 자신의 하위 디렉토리를 가집니다.
-* `/opt/homebrew/Caskroom/`: Cask로 설치된 GUI 애플리케이션들이 위치합니다.
-* `/opt/homebrew/etc/`: 설정 파일들이 저장되는 디렉토리입니다.
-* `/opt/homebrew/include/`: 헤더 파일들이 위치하는 디렉토리입니다.
-* `/opt/homebrew/lib/`: 라이브러리 파일들이 위치하는 디렉토리입니다.
-* `/opt/homebrew/opt/`: 현재 설치된 패키지들의 최신 버전에 대한 심볼릭 링크가 위치합니다.
-* `/opt/homebrew/sbin/`: 시스템 관리자용 실행 파일들이 위치합니다.
-* `/opt/homebrew/share/`: 공유 리소스(문서, 매뉴얼 페이지 등)가 저장되는 디렉토리입니다.
-* `/opt/homebrew/var/`: 가변 데이터(로그 파일 등)가 저장되는 디렉토리입니다.
-* `/opt/homebrew/Homebrew/`: Homebrew 코어의 Git 서브모듈입니다. Formula들의 정의도 이 안에 있습니다.
-* `/opt/homebrew/Frameworks/`: 일부 애플리케이션에 필요한 프레임워크들이 설치되는 디렉토리입니다.
-* `/opt/homebrew/Library/Homebrew/`: Homebrew의 Ruby 코드 대부분이 여기에 위치합니다. 이는 Homebrew의 핵심 기능을 구현하는 코드입니다.
-* `/opt/homebrew/Library/Taps/`: 여기에는 탭(tap)된 저장소들이 위치합니다. 기본적으로 homebrew/core와 homebrew/cask가 포함되어 있으며, 사용자가 추가한 다른 탭들도 이 디렉토리에 위치하게 됩니다.
+* main: Canonical-supported free and open-source software.
+* universe: Community-maintained free and open-source software.
+* restricted: Proprietary drivers for devices.
+* multiverse: Software restricted by copyright or legal issues.
 
-`/opt/homebrew`가 Git 저장소라는 점은 Homebrew의 자체 업데이트와 버전 관리를 용이하게 합니다. 사용자는 `brew update` 명령을 통해 이 저장소를 최신 상태로 유지할 수 있으며, 이는 Homebrew 시스템 전체의 일관성과 최신성을 보장합니다.
+더 자세한 내용은 <https://help.ubuntu.com/community/Repositories/Ubuntu> 참고 바랍니다.
 
-이러한 구조는 Homebrew가 패키지를 효율적으로 관리하고, 사용자 시스템과 독립적으로 운영될 수 있게 해줍니다. 각 디렉토리는 특정 목적을 가지고 있어, 패키지 관리를 체계적으로 할 수 있게 도와줍니다.
+deb 패키지를 아래처럼 배포할 목적으로 만든 경우를 가정하여 디렉토리를 구성해 보겠습니다.
 
-glib 패키지를 기준으로 어떻게 구성되는지 살펴보겠습니다. `brew install glib` 명령어로 패키지를 설치하게 되면 `/opt/homebrew/Cellar` 디렉토리 아래에 `{name}/{version}` 디렉토리가 생성되고 그 아래에 실제로 패키지가 포함하고 있는 파일들이 설치됩니다.
+* 배포판 지원: Ubuntu 22.04 (jammy), Ubuntu 20.04 (focal)
+* arch 지원: amd64, arm64, armhf
+
+먼저 디렉토리를 생성합니다:
+
+```sh
+mkdir -p ubuntu/dists/focal/pool
+mkdir -p ubuntu/dists/focal/main/{binary-amd64,binary-arm64,binary-armhf}
+mkdir -p ubuntu/dists/jammy/pool
+mkdir -p ubuntu/dists/jammy/main/{binary-amd64,binary-arm64,binary-armhf}
+```
+
+각 배포판 버전에 맞게 빌드한 deb 패키지 파일들을 pool 디렉토리로 이동시킵니다:
+
+```sh
+git clone https://github.com/webispy/aln.git
+
+# focal 배포판 용으로 패키지 빌드 수행
+cd aln
+git clean -dfx
+cp -a packaging/focal debian
+sbuild --chroot focal-amd64
+sbuild --chroot focal-amd64-armhf --host armhf
+sbuild --chroot focal-amd64-arm64 --host arm64
+cd ..
+mv *.deb ubuntu/dists/focal/pool
+
+# jammy 배포판 용으로 패키지 빌드 수행
+cd aln
+git clean -dfx
+cp -a packaging/jammy debian
+sbuild --chroot jammy-amd64
+sbuild --chroot jammy-amd64-armhf --host armhf
+sbuild --chroot jammy-amd64-arm64 --host arm64
+cd ..
+mv *.deb ubuntu/dists/jammy/pool
+```
+
+이제 각 배포판 버전 및 arch에 맞게 Packages 파일을 생성합니다:
+
+```sh
+cd ubuntu
+dpkg-scanpackages -m -a amd64 dists/focal/pool > dists/focal/main/binary-amd64/Packages
+dpkg-scanpackages -m -a arm64 dists/focal/pool > dists/focal/main/binary-arm64/Packages
+dpkg-scanpackages -m -a armhf dists/focal/pool > dists/focal/main/binary-armhf/Packages
+dpkg-scanpackages -m -a amd64 dists/jammy/pool > dists/jammy/main/binary-amd64/Packages
+dpkg-scanpackages -m -a arm64 dists/jammy/pool > dists/jammy/main/binary-arm64/Packages
+dpkg-scanpackages -m -a armhf dists/jammy/pool > dists/jammy/main/binary-armhf/Packages
+```
+
+제공해야 할 모든 파일들에 대한 준비가 끝났으니 이제 `ubuntu` 디렉토리를 웹서버를 통해 제공하면 됩니다.
+
+ALN의 경우 별도의 웹서버를 따로 운영하지 않고 Github에서 제공하는 정적 웹페이지 서비스인 Github Pages를 통해 배포하고 있습니다. <https://github.com/webispy/aln/tree/gh-pages/ubuntu>에서 웹페이지를 통해 제공하는 전체 파일들을 확인할 수 있습니다.
+
+Github Pages를 통해 배포하는 방법에 대해 궁금하시면 ALN Github에 있는 Github Action 스크립트(<https://github.com/webispy/aln/blob/master/.github/workflows/ci.yaml>)를 참고 바랍니다. 이 스크립트에는 deb 패키지를 생성하는 과정도 모두 포함하고 있습니다.
+
+### /etc/apt/sources.list.d/aln.list
+
+웹서버를 통해 정상적으로 deb 패키지들을 배포하도록 설정 완료했으면 이제 `apt` 명령으로 설치가 되는지 확인해 봐야 하는데, Ubuntu에서는 패키지 서버에 대한 설정을 `/etc/apt/sources.list.d/` 디렉토리에서 관리하고 있습니다.
+
+ALN 패키지 저장소에 대한 설정을 추가하기 위해 `/etc/apt/sources.list.d/aln.list` 파일을 하나 생성합니다:
 
 ```text
-/opt/homebrew/Cellar
-└── glib
-    └── 2.80.3
-        ├── bin
-        ├── etc
-        ├── include
-        ├── lib
-        └── share
+deb [trusted=yes] https://webispy.github.io/aln/ubuntu/ focal main
 ```
 
-그리고 각 파일들은 `/opt/homebrew`의 적절한 위치에 Symbolic link로 제공됩니다.
+참고로, 위에서 생성한 패키지들이 모두 서명 과정을 생략하고 만들었기 때문에 `[trusted=yes]` 옵션을 추가해야 서명 검증 과정을 건너뛰고 사용할 수 있습니다.
+
+이제 패키지 저장소가 추가되었으니 시스템의 패키지 인덱스 정보를 업데이트 하도록 아래 명령을 실행합니다.
 
 ```sh
-$ ls -l /opt/homebrew/bin/gdbus
-/opt/homebrew/bin/gdbus -> ../Cellar/glib/2.80.3/bin/gdbus
-
-$ ls -l /opt/homebrew/lib/libglib-2.0.dylib
-/opt/homebrew/lib/libglib-2.0.dylib -> ../Cellar/glib/2.80.3/lib/libglib-2.0.dylib
-
-$ ls -l /opt/homebrew/opt/glib
-/opt/homebrew/opt/glib -> ../Cellar/glib/2.80.3
-```
-
-### brew
-
-Homebrew 패키지는 `brew` 도구를 이용해 설치, 제거할 수 있으며, 설치된 패키지 목록도 확인할 수 있습니다.
-
-패키지 설치를 위한 기본적인 명령:
-
-```text
-brew install <패키지명>: 패키지 설치
-brew uninstall <패키지명>: 패키지 제거
-brew update: Homebrew 자체와 공식 패키지 목록 업데이트
-brew upgrade: 설치된 모든 패키지 업그레이드
-brew list: 설치된 패키지 목록 확인
-brew search <검색어>: 패키지 검색
-brew info <패키지명>: 패키지 정보 확인
-brew tap <user/repo>: Tap 추가
-brew untap <tap>: Tap 제거
-```
-
-Formula, Tap 등 패키지 작성을 위한 개발자 명령:
-
-```text
-brew tap-new <user/repo>: Tap 생성
-brew create <URL>: Formula 생성
-brew edit <formula>: Formula 편집
-brew audit <formula>: Formula 문법 검사
-brew style <formula>: Formula style 가이드 검사
-```
-
-전체 명령에 대한 설명은 <https://docs.brew.sh/Manpage>를 참고 바랍니다. 개발자를 위한 명령은 <https://docs.brew.sh/Manpage#developer-commands>를 통해 더 쉽게 찾아볼 수 있습니다.
-
-## 패키지 만들기
-
-이제 실제로 Homebrew 패키지를 만드는 과정을 살펴보겠습니다
-
-### Formula 작성
-
-Formula 작성을 위해 먼저 아래 명령을 통해 기본 작업 공간(homebrew/core 저장소 사용)을 준비합니다.
-
-```sh
-export HOMEBREW_NO_INSTALL_FROM_API=1
-brew tap --force homebrew/core
-```
-
-여기서 `HOMEBREW_NO_INSTALL_FROM_API=1` 환경 변수는 Homebrew가 API를 통해 패키지를 설치하는 것을 방지하고, 대신 로컬 Formula 파일을 사용하도록 합니다. `brew tap --force homebrew/core` 명령은 Homebrew의 핵심 Formula 저장소를 강제로 다시 탭(tap)하여 최신 상태로 유지합니다. 이 과정은 새로운 Formula를 개발하고 테스트하는 데 필수적인 단계입니다.
-
-다음으로 아래와 같이 `brew create` 명령으로 패키징에 사용할 ALN 소스 압축파일을 지정합니다.
-
-```sh
-$ brew create https://github.com/webispy/aln/archive/refs/tags/v0.1.1.tar.gz
-Formula name [aln]:
-```
-
-Formula로 사용할 이름을 물어보면 원하는 이름을 입력합니다. 위의 예제에서는 자동으로 추천해준 `aln`을 그대로 사용했습니다.
-
-설정하고 나면 소스 파일을 다운로드 받고 자동으로 기본 템플릿을 사용하여 만들어진 Formula 파일이 편집기와 함께 실행됩니다.
-(Formula 파일은 `/opt/homebrew/Library/Taps/homebrew/homebrew-core/Formula/a/aln.rb` 에 생성됩니다.)
-
-```ruby
-# Documentation: https://docs.brew.sh/Formula-Cookbook
-#                https://rubydoc.brew.sh/Formula
-# PLEASE REMOVE ALL GENERATED COMMENTS BEFORE SUBMITTING YOUR PULL REQUEST!
-class Aln < Formula
-  desc "Amazing Lucky Numbers"
-  homepage "https://webispy.github.io/aln/"
-  url "https://github.com/webispy/aln/archive/refs/tags/v0.1.1.tar.gz"
-  sha256 "e1ca51e3153b0b7824b36417c0acd5f4057028992ef1af0cde753408cd21a276"
-  license "Apache-2.0"
-
-  # depends_on "cmake" => :build
-
-  def install
-    # Remove unrecognized options if they cause configure to fail
-    # https://rubydoc.brew.sh/Formula.html#std_configure_args-instance_method
-    system "./configure", "--disable-silent-rules", *std_configure_args
-    # system "cmake", "-S", ".", "-B", "build", *std_cmake_args
-  end
-
-  test do
-    # `test do` will create, run in and delete a temporary directory.
-    #
-    # This test will fail and we won't accept that! For Homebrew/homebrew-core
-    # this will need to be a test that verifies the functionality of the
-    # software. Run the test with `brew test aln`. Options passed
-    # to `brew install` such as `--HEAD` also need to be provided to `brew test`.
-    #
-    # The installed folder is not in the path, so use the entire path to any
-    # executables being tested: `system "#{bin}/program", "do", "something"`.
-    system "false"
-  end
-end
-```
-
-저장하고 편집기를 빠져나온 뒤, 아래와 같이 edit 명령을 입력하면 언제든지 다시 파일 내용을 수정할 수 있습니다.
-
-```sh
-brew edit aln
-```
-
-이제 편집창에서 ALN 빌드에 맞게 수정해서 내용을 채워넣습니다. `homebrew-core` 저장소(<https://github.com/Homebrew/homebrew-core/tree/master/Formula>)를 참고하면 다양한 Formula 예제들을 참고할 수 있습니다.
-
-ALN은 CMake 기반의 빌드 시스템을 사용하기 때문에 이에 대한 의존성 및 빌드 명령들을 작성합니다. 참고로, Homebrew에서 CMake 빌드 시스템을 지원하기 때문에 CMake 옵션으로 `*std_cmake_args`을 사용하면 기본적인 값들이 자동으로 채워집니다.
-
-```sh
-class Aln < Formula
-  desc "Amazing Lucky Numbers Library"
-  homepage "https://github.com/webispy/aln"
-  url "https://github.com/webispy/aln/archive/refs/tags/v0.1.0.tar.gz"
-  sha256 "8db44f88840ae7c93eb237e5aec9f8aa49c5c03bf29e3360f5eabed2f7729902"
-  license "Apache-2.0"
-
-  head "https://github.com/webispy/aln.git", branch: "master"
-
-  depends_on "cmake" => :build
-  depends_on "pkg-config" => :build
-  depends_on "glib"
-
-  def install
-    args = %W[
-      -DCMAKE_INSTALL_RPATH=#{rpath}
-    ]
-
-    system "cmake", "-S", ".", "-B", "build", *args, *std_cmake_args
-    system "cmake", "--build", "build"
-    system "cmake", "--install", "build"
-  end
-
-  test do
-    system "#{bin}/aln"
-  end
-end
-```
-
-소스 압축 파일에 대한 sha256 체크섬의 경우 `coreutils` 패키지 설치 후 아래와 같이 `sha256sum` 명령으로 값을 얻을 수 있습니다.
-
-```sh
-$ brew install coreutils
-$ sha256sum v0.1.0.tar.gz
-8db44f88840ae7c93eb237e5aec9f8aa49c5c03bf29e3360f5eabed2f7729902  v0.1.0.tar.gz
-```
-
-작성한 Formula 파일에 대해 문법에 문제가 없는지 아래 명령으로 검사할 수 있습니다.
-
-```sh
-$ brew audit -new aln
-  * GitHub repository not notable enough (<30 forks, <30 watchers and <75 stars)
-Error: 1 problem in 1 formula detected.
-```
-
-ALN 라이브러리가 유명하지 않기 때문에 문제가 있다는 에러가 발생했습니다. 패키지를 메인 저장소인 `homebrew-core`에 올리지 않고 별도 Tap을 통해 배포할 것이기 때문에 위 에러는 무시해도 됩니다.
-
-작성한 Formula 파일의 스타일도 검사할 수 있습니다.
-
-```sh
-$ brew style aln
-1 file inspected, no offenses detected
-```
-
-이제 작성한 Formula를 이용해서 정상적으로 패키지 빌드 및 설치가 되는지 확인합니다. aln은 아직 Bottle로 배포된적이 없기 때문에 미리 컴파일된 바이너리 패키지가 존재하지 않습니다. 따라서 직접 빌드해서 설치하도록 `--build-from-source` 옵션을 추가해야 합니다.
-
-```sh
-$ brew install --build-from-source aln
-
-==> Fetching dependencies for aln: cmake and glib
-==> Fetching cmake
-==> Downloading https://ghcr.io/v2/homebrew/core/cmake/manifests/3.30.0
-############################################################################################################################################################################################################# 100.0%
-==> Downloading https://ghcr.io/v2/homebrew/core/cmake/blobs/sha256:4eb265cf09f23ebab2f4b5cc463150a8cd1004b480e43496593bebec24eb49f6
-############################################################################################################################################################################################################# 100.0%
-==> Fetching glib
-==> Downloading https://ghcr.io/v2/homebrew/core/glib/manifests/2.80.4
-############################################################################################################################################################################################################# 100.0%
-==> Downloading https://ghcr.io/v2/homebrew/core/glib/blobs/sha256:e52c5b1cfc4a9c37fbd697a29d37c96d778d0699d2051d167ca3fd76010c25e2
-############################################################################################################################################################################################################# 100.0%
-==> Fetching aln
-==> Downloading https://github.com/webispy/aln/archive/refs/tags/v0.1.0.tar.gz
-==> Downloading from https://codeload.github.com/webispy/aln/tar.gz/refs/tags/v0.1.0
-##O=- #     #
-==> Installing dependencies for aln: cmake and glib
-==> Installing aln dependency: cmake
-==> Downloading https://ghcr.io/v2/homebrew/core/cmake/manifests/3.30.0
-Already downloaded: /Users/work/Library/Caches/Homebrew/downloads/dce5c120f5a36a420d00e9c5a8262781cc00bb40d11f512da96d7bfd3a5e38cb--cmake-3.30.0.bottle_manifest.json
-==> Pouring cmake--3.30.0.arm64_sonoma.bottle.tar.gz
-🍺  /opt/homebrew/Cellar/cmake/3.30.0: 3,424 files, 55.3MB
-==> Installing aln dependency: glib
-==> Downloading https://ghcr.io/v2/homebrew/core/glib/manifests/2.80.4
-Already downloaded: /Users/work/Library/Caches/Homebrew/downloads/f635cb07f35354f1ef636173e4d8f0e85a3bd09d85784c8639a201b1c5263742--glib-2.80.4.bottle_manifest.json
-==> Pouring glib--2.80.4.arm64_sonoma.bottle.tar.gz
-🍺  /opt/homebrew/Cellar/glib/2.80.4: 526 files, 36.2MB
-```
-
-`aln.rb` Formula에서 의존성 패키지로 정의한 `cmake`와 `glib` 패키지가 자동으로 설치된 후 aln에 대해 빌드 및 설치가 진행됩니다.
-
-```sh
-==> Installing aln
-==> cmake -S . -B build -DCMAKE_INSTALL_RPATH=@loader_path/../lib
-==> cmake --build build
-==> cmake --install build
-🍺  /opt/homebrew/Cellar/aln/0.1.0: 12 files, 132.9KB, built in 22 seconds
-==> Running `brew cleanup aln`...
-Disable this behaviour by setting HOMEBREW_NO_INSTALL_CLEANUP.
-Hide these hints with HOMEBREW_NO_ENV_HINTS (see `man brew`).
-Removing: /Users/work/Library/Caches/Homebrew/aln--0.1.1.tar.gz... (50.9KB)
-==> Upgrading 2 dependents of upgraded formulae:
-Disable this behaviour by setting HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK.
-Hide these hints with HOMEBREW_NO_ENV_HINTS (see `man brew`).
-harfbuzz 8.5.0 -> 9.0.0, libass 0.17.2 -> 0.17.3
-==> Downloading https://ghcr.io/v2/homebrew/core/harfbuzz/manifests/9.0.0
-############################################################################################################################################################################################################# 100.0%
-==> Downloading https://ghcr.io/v2/homebrew/core/libass/manifests/0.17.3
-Already downloaded: /Users/work/Library/Caches/Homebrew/downloads/84606583aa38b5ab3bcd159983c1468927012bf37cf5d21cc8e3a9eb334b252d--libass-0.17.3.bottle_manifest.json
-==> Checking for dependents of upgraded formulae...
-==> No broken dependents found!
-```
-
-빌드 및 설치가 문제없이 완료되었습니다. 테스트가 끝났으니 `brew uninstall aln`로 설치된 패키지 제거합니다.
-
-이처럼 Formula 작성을 통해 기본적인 Homebrew 패키징 방법에 대해 알아보았으며, 기본 구조와 작동 방식을 이해할 수 있었습니다. 보다 자세한 내용은 <https://docs.brew.sh/Formula-Cookbook> 문서를 참고하시기 바랍니다.
-
-실제 배포를 위해서는 몇 가지 추가 단계가 필요합니다. 이어지는 내용에서는 Tap을 통해 Formula를 배포하는 방법을 살펴보겠습니다. 또한, Github Actions를 사용하여 bottle을 자동으로 릴리즈하는 과정도 상세히 설명하겠습니다.
-
-## Tap 배포하기
-
-Homebrew는 기본적으로 Github repository를 통해 Formula를 관리하고 있으며, 컴파일된 패키지는 Github packages를 통해 배포합니다. 자세한 내용은 <https://github.com/orgs/Homebrew/packages>에서 확인할 수 있습니다.
-
-위에서 `brew install`로 ALN 패키지를 설치할 때 의존성 패키지로 설치된 `cmake`를 예로 들면, 해당 패키지는 `homebrew-core`에서 제공되기 때문에 `core/cmake`라는 이름으로 배포되어 있습니다. 따라서, <https://github.com/Homebrew/homebrew-core/pkgs/container/core%2Fcmake>에서 배포된 모든 버전을 확인해 볼 수 있습니다. 세부 내용은 버전 선택 후 `OS/Arch` 탭에서 확인 가능합니다
-
-또한, Tap을 위해 Github release와 연계하여 각 패키지별로 컴파일된 빌드 결과물인 bottle을 배포 및 다운로드할 수 있도록 모든 Github Actions 스크립트를 자체적으로 제공하고 있습니다.
-
-### Tap 배포를 위한 저장소 준비
-
-`brew tap-new <user/repo>` 명령어 하나로 배포와 관련된 Github Actions 스크립트와 기본 Git 저장소를 한 번에 생성할 수 있습니다.
-
-`repo` 이름에 `aln`을 입력하면 자동으로 이름 규칙에 따라 앞에 `homebrew-` 접두사가 추가됩니다. 따라서 실제 Github 저장소 이름은 `webispy/homebrew-aln` 이지만, Tap으로 사용할 때는 `webispy/aln` 이라는 이름을 사용합니다.
-
-```sh
-$ brew tap-new webispy/aln
-Initialized empty Git repository in /opt/homebrew/Library/Taps/webispy/homebrew-aln/.git/
-[main (root-commit) 6ccefd4] Create webispy/aln tap
- 3 files changed, 97 insertions(+)
- create mode 100644 .github/workflows/publish.yml
- create mode 100644 .github/workflows/tests.yml
- create mode 100644 README.md
-==> Created webispy/aln
-/opt/homebrew/Library/Taps/webispy/homebrew-aln
-
-When a pull request making changes to a formula (or formulae) becomes green
-(all checks passed), then you can publish the built bottles.
-To do so, label your PR as `pr-pull` and the workflow will be triggered.
-```
-
-명령이 성공하면, `/opt/homebrew/Library/Taps/webispy/homebrew-aln` 디렉토리에 Git 저장소가 준비됩니다.
-
-이제 Github 홈페이지에서 `homebrew-aln` 이라는 비어 있는 저장소를 생성한 뒤, 위에서 생성된 파일들을 업로드 하면 됩니다. (참고로, 개인적으로 `homebrew-aln` 저장소를 이미 가지고 있기 때문에 테스트를 위해 `homebrew-haha`로 화면을 캡쳐하였습니다.)
-
-![Github - New repository](brew_01_github_new_repo.png)
-
-저장소에 업로드할 파일이 이미 준비되어 있기 때문에 다른 옵션 선택 없이 바로 **Create repository** 선택합니다.
-
-![Github - Create new repository](brew_02_github_new_repo_btn.png)
-
-저장소 생성이 완료되면 아래와 같이 기본 안내 화면이 나타납니다.
-
-![Github - New repository Created](brew_03_github_repo_created.png)
-
-이제 저장소에 파일을 업로드 합니다. `tap-new` 명령 단계에서 커밋이 자동으로 만들어지기 때문에, remote를 추가한 후 바로 push 명령을 수행하면 됩니다.
-
-```sh
-cd /opt/homebrew/Library/Taps/webispy/homebrew-aln
-git remote add origin git@github.com:webispy/homebrew-aln.git
-git push -u origin main
-```
-
-업로드 후 Github 저장소를 확인해 보면 파일들이 정상적으로 업로드된 것을 볼 수 있습니다. 또한, 빌드가 동작 중임을 알려주는 아이콘이 표시되는 것을 확인할 수 있는데, **Actions** 메뉴에서 진행중인 빌드를 확인할 수 있습니다.
-
-![Github - Repository main](brew_04_github_main.png)
-
-이제 **Actions**를 선택해 확인해 보겠습니다. `brew tap-new`를 통해 자동 생성된 Github Actions의 workflow 항목들을 왼쪽에서 확인할 수 있으며, 현재 진행 중인 workflow 빌드 상태도 확인할 수 있습니다.
-
-![Github - Action status](brew_05_action_status.png)
-
-진행 중인 workflow를 선택해 세부 내용을 확인해보면, Jobs 항목에 3개의 아이템이 있는 것을 확인할 수 있습니다.
-
-Github Actions에서는 다양한 빌드 실행 환경(Runner)를 제공하는데, `brew tap-new` 명령을 통해 생성된 스크립트에 따라 Ubuntu 22.04, macOS 13, macOS 14에서 빌드가 완료된 것을 확인할 수 있습니다.
-
-참고로 Github Runner에서 제공하는 macOS 13 (Ventura) runner는 Intel Mac에서, macOS 14 (Sonoma) runner는 Apple Silicon Mac에서 실행됩니다. 따라서, Formula를 작성해서 업로드하면 두가지 Architecture를 지원하는 컴파일된 패키지(bottle)를 생성할 수 있습니다.
-
-![Github - Action jobs](brew_06_action_jobs.png)
-
-이제 기본적인 준비 과정은 모두 끝났습니다. 다음 단계에서 작성한 Formula를 업로드해보겠습니다.
-
-### Tap을 통해 Formula 배포하기
-
-`brew tap-new`를 통해 자동 생성된 Github Actions workflow에는 Pull request를 통해 Formula 파일을 검토 및 빌드하고, main 브랜치로 병합하는 기능이 포함되어 있습니다.
-
-이전 단계에서 `brew create`로 생성하고 `brew edit`로 수정한 `aln.rb` Formula 파일을 배포하기 위해 Pull request를 만들어 업로드해 보겠습니다.
-
-먼저 Pull request를 만들기 위해 브랜치를 생성합니다.
-
-```sh
-cd /opt/homebrew/Library/Taps/webispy/homebrew-aln
-git checkout -b add_aln
-```
-
-작성했던 `aln.rb` Formula 파일을 현재 저장소 디렉토리의 `Formula/` 하위 디렉토리로 이동시킵니다.
-
-```sh
-mv /opt/homebrew/Library/Taps/homebrew/homebrew-core/Formula/a/aln.rb Formula
-```
-
-커밋을 생성한 후 브랜치에 push 합니다.
-
-```sh
-git add Formula/aln.rb
-git commit -m "Formula: add aln"
-git push origin add_aln
-```
-
-Github 저장소 홈페이지에서 브랜치에 커밋이 추가되었음을 알리는 알림을 확인할 수 있습니다. **Compare & pull request** 를 선택합니다.
-
-![Github - Pull request noti](brew_07_pr_noti.png)
-
-Pull request 작성 화면입니다. 필요시 설명을 추가할 수 있는데, 일단 **Create pull request**를 선택해 바로 PR(Pull Request)을 생성합니다.
-
-![Github - Open a pull request](brew_08_pr_create.png)
-
-PR이 생성되면 Github Actions workflow에 의해 빌드가 자동으로 수행됩니다. 아래 화면에 표시된 것과 같이 3개의 빌드가 진행중임을 확인할 수 있습니다.
-
-![Github - Pull request CI running](brew_09_pr_ci_ing.png)
-
-빌드가 모두 성공적으로 끝나면 **All checks have passed**라고 표시됩니다. 이제 이 PR을 main 브랜치로 병합하면 되는데, `brew tap-new`를 통해 생성된 Github Actions workflow에는 이 병합 과정에 대한 자동화 스크립트가 포함되어 있습니다.
-
-따라서, 직접 **Merge pull request**를 선택하지 말고 **Labels**를 통해 자동화 스크립트를 트리거 시켜야 합니다.
-
-![Github - Pull request CI success](brew_10_pr_ci_success.png)
-
-Github Actions workflows 중 `.github/workflows/publish.yml` 파일에 정의된 내용을 확인해 보면, 아래와 같이 `pr-pull` 이라는 라벨이 설정되면 동작하도록 작성되어 있습니다.
-
-```yaml
-name: brew pr-pull
-
-on:
-  pull_request_target:
-    types:
-      - labeled
-
-jobs:
-  pr-pull:
-    if: contains(github.event.pull_request.labels.*.name, 'pr-pull')
-    ...
-```
-
-따라서, `pr-pull` 라벨을 선택하면 되는데, 기본적으로 Github 저장소 생성시 자동으로 제공되는 Labels 목록에 포함되어 있지 않기 때문에 직접 추가해야 합니다.
-
-Label 추가를 위해 **Issues** 메뉴에서 **Labels**를 선택합니다.
-
-![Github - Issues - Labels](brew_11_issues_labels.png)
-
-현재 사용 가능한 Label 목록이 나타나는데, **New label**을 선택합니다.
-
-![Github - New label](brew_12_new_label.png)
-
-Label 생성 화면에서 이름에 `pr-pull`을 입력한 뒤 **Create label**을 선택합니다. Label 색상은 기본값을 사용해도 되고 랜덤으로 선택하거나, 직접 색상 코드를 입력해도 됩니다.
-
-![Github - Label create](brew_13_label_create.png)
-
-이제 아래와 같이 Label 목록에 `pr-pull`이 추가되었습니다.
-
-![Github - Label list](brew_14_label_list.png)
-
-다시 Pull requests 화면으로 돌아가서 Labels 항목에 있는 톱니바퀴 아이콘을 선택한 뒤, 위에서 생성한 `pr-pull` 라벨을 선택합니다.
-
-![Github - Pull request - Label select](brew_15_pr_label_select.png)
-
-라벨이 선택되면, 위의 Workflow에 정의된 트리거에 의해 빌드가 추가적으로 수행됩니다.
-
-![Github - Pull request - New workflow run](brew_16_pr_new_workflow_run.png)
-
-빌드가 성공적으로 끝나면, Pull request가 자동으로 Closed 처리되고, main 브랜치에 반영되는데, Formula 파일의 `bottle` 부분이 아래와 같이 자동으로 채워진 상태로 추가됩니다.
-
-```ruby
+$ sudo apt update
 ...
-  bottle do
-    root_url "https://github.com/webispy/homebrew-haha/releases/download/aln-0.1.0"
-    sha256 cellar: :any,                 arm64_sonoma: "1521a642335a82a6e039109f22730476d7180e92a1fe6ffb04348e01a42503d9"
-    sha256 cellar: :any,                 ventura:      "8143c23b5fb4650b31dc6ca90eaaa6c3ea15615ff405fed4a1c588bc3e6ecba9"
-    sha256 cellar: :any_skip_relocation, x86_64_linux: "1eb42a074a8698120b27d65d460dc2e1feb7a959a0edb3c20dd3190eeddb0221"
-  end
+Get:19 https://webispy.github.io/aln/ubuntu jammy/main amd64 Packages
 ...
 ```
 
-![Github - Pull request - Auto closed](brew_17_pr_auto_closed.png)
+출력되는 로그를 확인해보면 새로 추가한 위 URL에서 패키지 정보를 정상적으로 가져오는 것을 확인할 수 있습니다.
 
-Bottle이 정상적으로 잘 배포되었는지 확인해 보겠습니다. 배포는 Github Releases를 통해 진행되는데, Github 저장소 기본 화면을 보면 오른쪽 Releases에 `aln-0.1.0`이 추가된 것을 확인할 수 있습니다.
-
-상세 내용을 확인해보기 위해 **Releases**를 선택합니다.
-
-![Github - Releases](brew_18_github_main_releases.png)
-
-아래와 같이 정상적으로 3개의 Bottle이 생성된 것을 확인할 수 있습니다.
-
-* aln-0.1.0.arm64_sonoma.bottle.tar.gz (macOS 14 - Apple Silicon Mac)
-* aln-0.1.0.ventura.bottle.tar.gz (macOS 13 - Intel Mac)
-* aln-0.1.0.x86_64_linux.bottle.tar.gz (Linux - x86_64)
-
-![Github - Release assets](brew_19_release_assets_bottle.png)
-
-지금까지 Tap을 통해 Formula를 배포하는 방법에 대해 알아보았습니다. 다음 단계에서는 배포한 Formula가 정상적으로 설치되는지 확인해 보겠습니다.
-
-### 배포한 Formula 설치
-
-이전 단계에서 Github Releases를 통해 배포한 Formula가 Homebrew를 통해 정상적으로 설치되는지 확인해 보겠습니다.
-
-먼저 작업했던 tap을 제거하고 시작하겠습니다:
+이제 아래 명령으로 패키지를 설치 및 삭제할 수 있습니다.
 
 ```sh
-$ brew untap webispy/aln
-Untapping webispy/aln...
-Untapped 1 formula (15 files, 11.5KB).
+sudo apt install aln libaln-dev
+sudo apt remove aln libaln-dev
 ```
 
-Tap에서 배포하는 Formula 설치시, Tap을 먼저 추가하고 Formula를 설치하거나 Formula 이름에 Tap을 포함시켜서 한번에 설치할 수 있습니다.
+## PPA
 
-Tap을 먼저 추가하고 Formula 설치:
+Ubuntu는 사용자들이 만든 패키지를 다른 사용자들과 쉽게 공유할 수 있도록 PPA(Personal Package Archive)라는 서비스를 제공합니다. 이를 이용하면 별도의 웹서버 구축없이 패키지를 업로드하고 배포할 수 있습니다.
+
+위에서 직접 구축한 ALN 패키지 저장소를 이용하기 위해 사용자가 `/etc/apt/sources.list.d/aln.list` 파일을 직접 만들도록 가이드 했다면, PPA는 아래와 같이 명령을 통해 쉽게 저장소를 관리할 수 있습니다.
+
+PPA 추가:
 
 ```sh
-$ brew tap webispy/aln
-Tapped 1 formula (15 files, 11.5KB).
-
-$ brew install aln
-==> Fetching webispy/aln/aln
-==> Downloading https://github.com/webispy/homebrew-aln/releases/download/aln-0.1.0/aln-0.1.0.arm64_sonoma.bottle.tar.gz
-Already downloaded: /Users/work/Library/Caches/Homebrew/downloads/5bcd7a6e2afabcaa8cab7b038840b65fe9c56b3f607fd87a841cf195a255fbed--aln-0.1.0.arm64_sonoma.bottle.tar.gz
-==> Installing aln from webispy/aln
-==> Pouring aln-0.1.0.arm64_sonoma.bottle.tar.gz
-🍺  /opt/homebrew/Cellar/aln/0.1.0: 12 files, 151.5KB
-==> Running `brew cleanup aln`...
+sudo add-apt-repository ppa:repo_name
 ```
 
-Formula 이름에 Tap을 포함시켜서 한번에 설치:
+PPA 삭제:
 
 ```sh
-$ brew install webispy/aln/aln
-Tapped 1 formula (15 files, 11.5KB).
-==> Fetching webispy/aln/aln
-==> Downloading https://github.com/webispy/homebrew-aln/releases/download/aln-0.1.0/aln-0.1.0.arm64_sonoma.bottle.tar.gz
-Already downloaded: /Users/work/Library/Caches/Homebrew/downloads/5bcd7a6e2afabcaa8cab7b038840b65fe9c56b3f607fd87a841cf195a255fbed--aln-0.1.0.arm64_sonoma.bottle.tar.gz
-==> Installing aln from webispy/aln
-==> Pouring aln-0.1.0.arm64_sonoma.bottle.tar.gz
-🍺  /opt/homebrew/Cellar/aln/0.1.0: 12 files, 151.5KB
-==> Running `brew cleanup aln`...
+sudo add-apt-repository -r ppa:repo_name
 ```
+
+### PGP(Pretty Good Privacy) 키
+
+PPA 저장소를 생성하기에 앞서 OpenPGP 키를 생성해야 합니다. `gpg`(GNU Privacy Guard) 툴을 이용해서 OpenPGP 표준을 따르는 키를 생성하고 관리할 수 있습니다.
+
+키 생성:
+
+```sh
+$ gpg --gen-key
+...
+Real name: Inho Oh
+Email address: webispy@gmail.com
+You selected this USER-ID:
+    "Inho Oh <webispy@gmail.com>"
+
+Change (N)ame, (E)mail, or (O)kay/(Q)uit? O
+...
+password: ...
+...
+
+public and secret key created and signed.
+
+pub   rsa3072 2024-07-11 [SC] [expires: 2026-07-11]
+      1234567890ABCDEF1234567890ABCDEF12345678
+uid                      Inho Oh <webispy@gmail.com>
+sub   rsa3072 2024-07-11 [E] [expires: 2026-07-11]
+```
+
+키 조회:
+
+```sh
+$ gpg --fingerprint
+...
+/home/parallels/.gnupg/pubring.kbx
+----------------------------------
+pub   rsa3072 2024-07-11 [SC] [expires: 2026-07-11]
+      1234 5678 90AB CDEF 1234  5678 90AB CDEF 1234 5678
+
+uid           [ultimate] Inho Oh <webispy@gmail.com>
+sub   rsa3072 2024-07-11 [E] [expires: 2026-07-11]
+```
+
+이제 생성된 키를 Ubuntu 키서버에 키 등록합니다:
+
+```sh
+# pub key의 끝 8자리를 입력합니다
+$ gpg --keyserver keyserver.ubuntu.com --send-keys 12345678
+gpg: sending key 90ABCDEF12345678 to hkp://keyserver.ubuntu.com
+```
+
+### PPA 생성
+
+먼저 <https://launchpad.net/> 사이트 접속 후 회원가입을 진행해야 합니다. 화면 상단 오른쪽의 **Log in / Register**를 선택합니다.
+
+![Launchpad Homepage](ppa_01_launchpad_homepage.png)
+
+Ubuntu One 계정이 있으면 해당 계정으로 로그인 할 수 있습니다. 없으면 **I don't have an Ubuntu One account**를 선택해서 신규로 만들 수 있습니다.
+
+![Launchpad login](ppa_02_launchpad_login.png)
+
+로그인을 하게 되면 아래와 같이 기본 화면이 나타나는데, PPA를 생성하기 위해 화면 상단에서 사용자 이름을 선택해서 개인 화면으로 이동합니다.
+
+![Home after login](ppa_03_home_after_login.png)
+
+사용자 개인 화면에서 아래로 스크롤하면 Personal package archives 라는 섹션이 있는데, **Create a new PPA**를 선택합니다.
+
+![User home](ppa_04_home_create_ppa.png)
+
+URL로 사용할 이름과 표시할 이름을 설정한 후 **Activate** 버튼을 선택합니다.
+
+![Create PPA](ppa_05_fill_ppa_info.png)
+
+아래와 같이 PPA 페이지가 생성되었습니다. PPA에 패키지를 올리기 위해서는 위에서 생성한 OpenPGP키를 등록해야 합니다. 화면 상단에서 사용자 이름을 선택해서 다시 개인 화면으로 이동합니다.
+
+![PPA main](ppa_06_ppa_main.png)
+
+사용자 개인 화면 중간쯤에 **OpenPGP keys** 라는 섹션이 있습니다. 현재는 등록된 키가 없는데, 연필 모양의 아이콘을 선택해서 키 등록 화면으로 이동합니다.
+
+![User home for PGP](ppa_07_pgp_key_register.png)
+
+OpenPGP 키 등록 화면입니다. 위에서 키를 생성하고 이 키를 `gpg` 도구를 이용해 Ubuntu 키서버에 등록을 했기 때문에, 생성한 키의 Fingerprint 값을 입력하고 **Import Key** 버튼을 선택하면 키서버를 통해 Import가 진행됩니다.
+
+![Import PGP](ppa_08_pgp_key_import.png)
+
+키 값이 정상적으로 import 되면 아래와 같이 암호화된 메시지를 사용자의 email에 보냈고, 키를 confirm하기 위해서는 메시지 복호화 후 그 안에 있는 link를 따라가라는 알림이 표시됩니다.
+
+![PGP Imported](ppa_09_pgp_key_after_import.png)
+
+email을 확인해보면 아래와 같이 평문으로 된 내용 아래쪽에 `-----BEGIN PGP MESSAGE-----` 로 시작해서 `-----END PGP MESSAGE-----`로 끝나는 암호화된 부분이 있습니다. 해당 메시지를 복호화해서 메시지 안에 있는 URL에 접속해야 최종적으로 키가 등록됩니다.
+
+![Encrypted email](ppa_10_encrypted_email.png)
+
+메시지 복호화를 위해 암호화된 부분을 별도 파일로 저장합니다.
+
+```sh
+$ vi tmp.txt
+-----BEGIN PGP MESSAGE-----
+
+hQGMA5NEfSOB/OApAQv/ezl+bVTq89ekbcRjddY+opBZLEi3zijkRqk93BLbbiWv
+BbGTY1UwbByOFqRfbtR0eTuqSM6cbf/gZEJwSWaPmk5Yu3OnbmJxf2tv6l0uFGim
+XS9DyHthCj33BcKS6eWyUYGd4d0ojPBFc25Nh9T49DNEC5DHXxvg2ylNScrE4ytV
+VL2SHvyze9i1GNqKWqIkKZKQ46/e43tVdn7VGDxg4MxjpF9tCPnMiFzosCFk/A/C
+oxPIQtBBfMa9kG/dqIov+0g4TYjxrPeVqZRLclm2rgcX/7Ql363NU3mNquKl0l+F
+h1ra/KR1GdonpWDg/+6Cc6v33F8C5xYyiRkFgf5T+xXcGuG27JMubS/lcAvoE1EY
+qrpTevBVvMHqOsZVjM6hVX7h5El29YpJnkuQInbSNozP+nSoI5YSksmdK8ezIdmP
+Y5c4lojNee09nxnyI9enD865B588qe6YtghpX7ybYe6MV08wF/JLa32SpD85Usy+
+xUOxD1DpH2XC+2p6nQ080sCpAZ+f7k2C/yqnOMqWUPi98Sq7jDXresYwI5zUO3A0
+QNG3Ok5WLUw3NTtiaS50DCydhtpf+U+kQjwGLnzZFi+ZkFV69394HJqg0ubqvOg9
+arUUmKV2q/ll3Q8zqriFqlj3nB+/FUBJpF4Y/HTe9/ltCww+xI48O+UrDSd2mDZf
+CkZaYQExBo6WP0t5LdGZfmllLFVEJBSnydcA8S3ZVE4KLQdqwbQiFGcusdpZWBMJ
+kTC8QoUOMBBOKRpWdz7QvHlepKnZ4mFvkwFtdPVuCnEaLbrM8IbhA9zCP1zdKcN1
+9SS5R3KEbb+N9UDQ7c2lRMGf5u4BdbnYRn9nlqCbVLih4Qn3bKBzT4L7RV9xfTkG
+JwbdwnEplGhxOGO1lwItDHCPlF49Q+ugkOgfm/Y8Qdt0a4APf5dtqiLj78COo5+9
+8WTKdK49becs9PdRgAkA9LemtEO1YzsyaQC0ZzZUsvK4wD0l0cjM/ruP3Q==
+=He+1
+-----END PGP MESSAGE-----
+```
+
+gpg 도구를 이용해 복호화하면 아래와 같이 메시지를 확인할 수 있습니다. 이제 마지막에 있는 URL에 접속해서 최종적으로 키를 Confirm 처리합니다.
+
+```sh
+$ gpg --decrypt tmp.txt
+gpg: encrypted with 3072-bit RSA key, ID 90ABCDEF12345678, created 2024-07-11
+      "Inho Oh <webispy@gmail.com>"
+
+Here are the instructions for confirming the OpenPGP key registration that we
+received for use in Launchpad.
+
+Requester details:
+
+    User name    : Inho Oh
+    Email address: webispy@gmail.com
+
+Key details:
+
+    Key type    : 3072R
+    Fingerprint : 1234567890ABCDEF1234567890ABCDEF12345678
+
+UIDs:
+    webispy@gmail.com
+
+Please go here to finish adding the key to your Launchpad account:
+
+    https://launchpad.net/token/aBcDeFgHiJkLmNoPqRsT
+```
+
+URL에 접속하면 아래와 같이 키를 Confirm 할지 물어봅니다. **Continue** 버튼을 선택합니다.
+
+![PGP Key confirm](ppa_11_pgp_key_confirm.png)
+
+키가 성공적으로 등록 되었습니다. 이제 이 키를 이용해서 패키지를 PPA에 업로드 할 수 있습니다.
+
+![Key import success](ppa_12_home_with_pgpkey.png)
+
+### 패키지 업로드
+
+PPA에 업로드 하려면 `debuild` 명령을 통해 필요한 파일을 생성해야 합니다.
+
+```sh
+$ git clone https://github.com/webispy/aln.git
+$ cd aln
+
+# debian 패키지 디렉토리 준비 (from packaging/jammy, packaging/focal)
+$ cp -a packaging/jammy debian
+
+# PPA 업로드를 위한 changes 파일 생성
+# - 바이너리 패키지는 빌드할 필요가 없기 때문에 -S 옵션으로 소스 패키지만 생성합니다.
+# - .git 디렉토리는 불필요하기 때문에 제외시킵니다.
+$ debuild -S -I.git
+```
+
+`debuild`가 끝나면 상위 디렉토리에 아래 파일들이 생성됩니다.
+
+```sh
+$ ls
+aln_0.1.0~jammy.dsc
+aln_0.1.0~jammy.tar.gz
+aln_0.1.0~jammy_source.build
+aln_0.1.0~jammy_source.buildinfo
+aln_0.1.0~jammy_source.changes
+```
+
+이제 `dput` 명령으로 PPA에 패키지를 업로드 합니다. `aln_0.1.0~jammy_source.changes` 파일을 지정하면 관련된 파일들이 모두 자동으로 업로드 됩니다.
+
+```sh
+$ dput ppa:webispy/aln aln_0.1.0~jammy_source.changes
+Checking signature on .changes
+gpg: /home/parallels/git/my/aln_0.1.0~jammy_source.changes: Valid signature from 90ABCDEF12345678
+Checking signature on .dsc
+gpg: /home/parallels/git/my/aln_0.1.0~jammy.dsc: Valid signature from 90ABCDEF12345678
+Uploading to ppa (via ftp to ppa.launchpad.net):
+  Uploading aln_0.1.0~jammy.dsc: done.
+  Uploading aln_0.1.0~jammy.tar.gz: done.
+  Uploading aln_0.1.0~jammy_source.buildinfo: done.
+  Uploading aln_0.1.0~jammy_source.changes: done.
+Successfully uploaded packages.
+```
+
+업로드가 성공하면 아래와 같이 패키지가 Accept 되었다는 email을 확인할 수 있습니다. `debuild`로 패키지를 만들 때 jammy 버전으로 만들었는데, email 제목에 해당 버전에 대해 Accept 되었다는 것을 확인할 수 있습니다. focal 버전에 대해서도 동일하게 반복해서 업로드하면 됩니다.
+
+주의할점이 있는데,
+
+* debian/changelog를 작성한 사용자 정보가 PPA 사용자와 일치해야 합니다.
+* 업로드 후 PPA에서 패키지 빌드 오류로 인해 실패할 수 있는데, 오류 수정 후 다시 업로드할 때 반드시 버전(빌드 넘버/리비전)을 올려줘야 합니다. 같은 버전을 올리면 Reject 처리됩니다.
+
+![Accept email](ppa_13_upload_email.png)
+
+PPA 페이지에 가보면 패키지 목록에 ALN이 추가된 것을 확인할 수 있고, PPA를 추가하는 방법에 대한 가이드도 확인할 수 있습니다. 패키지 빌드 상태를 확인하기 위해 **View package details**를 선택합니다.
+
+![Package list](ppa_14_pkg_list.png)
+
+PPA의 빌드 서버에서 자원을 할당받아 패키지 빌드를 수행하게 되는데, 현재 상태는 대기중(Pending)이고, 노란색 시계 아이콘은 빌드 서버에서 빌드를 위해 큐에 들어가서 대기중인 상태를 의미합니다. 즉, 아직 빌드가 시작되지 않았음을 의미합니다.
+
+![Pending status - wait](ppa_15_pending_wait_status.png)
+
+일정 시간이 지나면 빌드 서버에서 빌드가 시작되고 빌드 상태 아이콘이 녹색 톱니바퀴로 변경됩니다. 현재 기본 arch가 기본으로 amd64만 설정되어 있기 때문에, amd64 환경으로만 빌드가 진행됩니다. **amd64**를 선택하면 빌드 로그를 확인할 수 있고, 차후 옵션에서 arm64, armhf, i386 등의 arch를 추가할 수 있습니다.
+
+![Pending status - wait](ppa_16_pending_build_status.png)
+
+빌드가 성공하고나서 바로 Publish되면 좋겠지만 PPA 내부적으로 지연이 있기 때문에 조금(때로는 1시간 이상...) 기다려야 합니다. 최종적으로 PPA에 Publish되면 아래와 같이 상태가 Pending -> Published로 변경되고, 빌드 상태도 완료를 의미하는 체크표시로 변경됩니다. 그리고 Published에는 시간이 표시됩니다.
+
+![Published](ppa_17_published.png)
+
+이제 PPA를 이용해서 ALN을 설치할 수 있습니다.
+
+```sh
+$ sudo add-apt-repository ppa:webispy/aln
+...
+Hit:10 https://ppa.launchpadcontent.net/webispy/aln/ubuntu jammy InRelease
+...
+
+$ sudo apt install aln libaln-dev
+...
+Get:1 https://ppa.launchpadcontent.net/webispy/aln/ubuntu jammy/main amd64 libaln0 amd64 0.1.0 [4,346 B]
+Get:2 https://ppa.launchpadcontent.net/webispy/aln/ubuntu jammy/main amd64 aln amd64 0.1.0 [5,310 B]
+Get:3 https://ppa.launchpadcontent.net/webispy/aln/ubuntu jammy/main amd64 libaln-dev amd64 0.1.0 [4,430 B]
+...
+```
+
+현재는 amd64 arch으로만 패키지를 빌드하고 있는데, 다른 arch를 추가하려면 아래와 같이 PPA 페이지에서 **Change details** 선택해서 옵션을 변경할 수 있습니다.
+
+![PPA Page - Change details](ppa_18_ppa_main_change_details.png)
+
+Change details 화면에서 스크롤를 내리면 Processors 섹션이 있습니다. 여기에서 원하는 항목들을 체크한 후 **Save** 버튼을 선택하면 됩니다. 이후 업로드되는 패키지에 대해서는 선택한 arch에 대해 바이너리 빌드를 모두 수행하게 됩니다.
+
+![Change details](ppa_19_change_processors.png)
+
+`packaging/noble`, `packaging/jammy`, `packaging/focal` 디렉토리를 각각 `debian` 디렉토리로 복사한 후 PPA에 업로드를 완료하면, 아래와 같이 각 배포판별 패키지가 패키지 목록에 정상적으로 나타나는 것을 확인할 수 있습니다.
+
+![Package list](ppa_20_pkg_dist_list.png)
+
+목록에 있는 패키지 하나를 선택해서 세부 내용을 확인해보면 위의 Processors에서 선택한 amd64, arm64 그리고 armhf 항목에 맞게 패키지가 추가로 빌드된 것을 확인할 수 있습니다. (i386은 PPA 관리자에 의해 제한된 것으로 보입니다.)
+
+![Package details](ppa_21_pkg_detail.png)
 
 ## 마무리
 
-이렇게 해서 macOS에서 Homebrew Formula를 작성하고 TAP을 통해 bottle 패키지를 배포하는 과정을 살펴보았습니다. Homebrew의 다양한 기능과 TAP을 활용하면, 자신만의 패키지를 손쉽게 배포하고 관리할 수 있습니다. 이번 글이 여러분의 Homebrew 활용에 도움이 되길 바랍니다.
+지금까지 별도 웹 서버를 통한 배포와 PPA를 통한 배포, 이렇게 두 가지 방법에 대해 소개해 드렸습니다. 두 방법을 모두 활용하여 개발 버전은 CI/CD를 구축해 Github Pages로 패키지를 배포하고, 정식 릴리즈 버전은 PPA를 통해 배포하는 방식으로 적용하면 좋을 것 같습니다.
+
+이 글을 통해 deb 패키지를 만들고 배포하는 데 필요한 전반적인 과정을 이해하고, 자신이 개발한 소프트웨어를 더욱 쉽게 배포할 수 있기를 바랍니다.
