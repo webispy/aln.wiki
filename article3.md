@@ -1,19 +1,5 @@
 # macOS에 Homebrew TAP을 통해 bottle 패키지 배포하기
 
-목차
-
-* [Homebrew](#homebrew)
-  * [용어](#용어)
-  * [디렉토리 구조](#디렉토리-구조)
-  * [brew](#brew)
-* [패키지 만들기](#패키지-만들기)
-  * [Formula 작성](#formula-작성)
-* [Tap 배포하기](#tap-배포하기)
-  * [Tap 배포를 위한 저장소 준비](#tap-배포를-위한-저장소-준비)
-  * [Tap을 통해 Formula 배포하기](#tap을-통해-formula-배포하기)
-  * [배포한 Formula 설치](#배포한-formula-설치)
-* [마무리](#마무리)
-
 Homebrew는 macOS를 위한 오픈 소스 패키지 관리자로, 개발자들 사이에서 필수 도구로 자리 잡았습니다. CLI 인터페이스를 통해 다양한 소프트웨어를 쉽게 설치, 업데이트, 관리할 수 있게 해주며, 의존성 문제도 자동으로 해결됩니다. 이러한 편의성 덕분에 Homebrew는 macOS 사용자들, 특히 개발자들에게 없어서는 안 될 도구가 되었습니다.
 
 이번 글에서는 이전에 소개한 ALN(Amazing Lucky Numbers) 라이브러리를 macOS용 Homebrew 패키지로 만들고, TAP을 통해 bottle로 배포하는 과정을 상세히 다루겠습니다. Formula 작성, bottle 빌드, TAP 저장소 설정, 그리고 최종적으로 사용자들이 쉽게 설치할 수 있도록 패키지를 배포하는 방법까지 단계별로 설명하겠습니다.
