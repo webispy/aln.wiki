@@ -16,7 +16,7 @@
 
 앞에서 생성한 deb 패키지들을 한곳에 모아놓고 다음과 같이 `dpkg-scanpackages` 명령을 수행하면 Packages 파일이 생성되는 것을 확인할 수 있습니다.
 
-```sh
+```bash
 $ ls
 aln_0.1.0~jammy_amd64.deb
 aln-dbg_0.1.0~jammy_amd64.deb
@@ -43,7 +43,7 @@ deb 패키지를 아래처럼 배포할 목적으로 만든 경우를 가정하�
 
 먼저 디렉토리를 생성합니다:
 
-```sh
+```bash
 mkdir -p ubuntu/dists/focal/pool
 mkdir -p ubuntu/dists/focal/main/{binary-amd64,binary-arm64,binary-armhf}
 mkdir -p ubuntu/dists/jammy/pool
@@ -52,7 +52,7 @@ mkdir -p ubuntu/dists/jammy/main/{binary-amd64,binary-arm64,binary-armhf}
 
 각 배포판 버전에 맞게 빌드한 deb 패키지 파일들을 pool 디렉토리로 이동시킵니다:
 
-```sh
+```bash
 git clone https://github.com/webispy/aln.git
 
 # focal 배포판 용으로 패키지 빌드 수행
@@ -78,7 +78,7 @@ mv *.deb ubuntu/dists/jammy/pool
 
 이제 각 배포판 버전 및 arch에 맞게 Packages 파일을 생성합니다:
 
-```sh
+```bash
 cd ubuntu
 dpkg-scanpackages -m -a amd64 dists/focal/pool > dists/focal/main/binary-amd64/Packages
 dpkg-scanpackages -m -a arm64 dists/focal/pool > dists/focal/main/binary-arm64/Packages
@@ -108,7 +108,7 @@ deb [trusted=yes] https://webispy.github.io/aln/ubuntu/ focal main
 
 이제 패키지 저장소가 추가되었으니 시스템의 패키지 인덱스 정보를 업데이트 하도록 아래 명령을 실행합니다.
 
-```sh
+```bash
 $ sudo apt update
 ...
 Get:19 https://webispy.github.io/aln/ubuntu jammy/main amd64 Packages
@@ -119,7 +119,7 @@ Get:19 https://webispy.github.io/aln/ubuntu jammy/main amd64 Packages
 
 이제 아래 명령으로 패키지를 설치 및 삭제할 수 있습니다.
 
-```sh
+```bash
 sudo apt install aln libaln-dev
 sudo apt remove aln libaln-dev
 ```
@@ -132,13 +132,13 @@ Ubuntu는 사용자들이 만든 패키지를 다른 사용자들과 쉽게 공�
 
 PPA 추가:
 
-```sh
+```bash
 sudo add-apt-repository ppa:repo_name
 ```
 
 PPA 삭제:
 
-```sh
+```bash
 sudo add-apt-repository -r ppa:repo_name
 ```
 
@@ -148,7 +148,7 @@ PPA 저장소를 생성하기에 앞서 OpenPGP 키를 생성해야 합니다. `
 
 키 생성:
 
-```sh
+```bash
 $ gpg --gen-key
 ...
 Real name: Inho Oh
@@ -171,7 +171,7 @@ sub   rsa3072 2024-07-11 [E] [expires: 2026-07-11]
 
 키 조회:
 
-```sh
+```bash
 $ gpg --fingerprint
 ...
 /home/parallels/.gnupg/pubring.kbx
@@ -185,7 +185,7 @@ sub   rsa3072 2024-07-11 [E] [expires: 2026-07-11]
 
 이제 생성된 키를 Ubuntu 키서버에 키 등록합니다:
 
-```sh
+```bash
 # pub key의 끝 8자리를 입력합니다
 $ gpg --keyserver keyserver.ubuntu.com --send-keys 12345678
 gpg: sending key 90ABCDEF12345678 to hkp://keyserver.ubuntu.com
@@ -235,7 +235,7 @@ email을 확인해보면 아래와 같이 평문으로 된 내용 아래쪽에 `
 
 메시지 복호화를 위해 암호화된 부분을 별도 파일로 저장합니다.
 
-```sh
+```bash
 $ vi tmp.txt
 -----BEGIN PGP MESSAGE-----
 
@@ -261,7 +261,7 @@ JwbdwnEplGhxOGO1lwItDHCPlF49Q+ugkOgfm/Y8Qdt0a4APf5dtqiLj78COo5+9
 
 gpg 도구를 이용해 복호화하면 아래와 같이 메시지를 확인할 수 있습니다. 이제 마지막에 있는 URL에 접속해서 최종적으로 키를 Confirm 처리합니다.
 
-```sh
+```bash
 $ gpg --decrypt tmp.txt
 gpg: encrypted with 3072-bit RSA key, ID 90ABCDEF12345678, created 2024-07-11
       "Inho Oh <webispy@gmail.com>"
@@ -299,7 +299,7 @@ URL에 접속하면 아래와 같이 키를 Confirm 할지 물어봅니다. **Co
 
 PPA에 업로드 하려면 `debuild` 명령을 통해 필요한 파일을 생성해야 합니다.
 
-```sh
+```bash
 $ git clone https://github.com/webispy/aln.git
 $ cd aln
 
@@ -314,7 +314,7 @@ $ debuild -S -I.git
 
 `debuild`가 끝나면 상위 디렉토리에 아래 파일들이 생성됩니다.
 
-```sh
+```bash
 $ ls
 aln_0.1.0~jammy.dsc
 aln_0.1.0~jammy.tar.gz
@@ -325,7 +325,7 @@ aln_0.1.0~jammy_source.changes
 
 이제 `dput` 명령으로 PPA에 패키지를 업로드 합니다. `aln_0.1.0~jammy_source.changes` 파일을 지정하면 관련된 파일들이 모두 자동으로 업로드 됩니다.
 
-```sh
+```bash
 $ dput ppa:webispy/aln aln_0.1.0~jammy_source.changes
 Checking signature on .changes
 gpg: /home/parallels/git/my/aln_0.1.0~jammy_source.changes: Valid signature from 90ABCDEF12345678
@@ -366,7 +366,7 @@ PPA의 빌드 서버에서 자원을 할당받아 패키지 빌드를 수행하�
 
 이제 PPA를 이용해서 ALN을 설치할 수 있습니다.
 
-```sh
+```bash
 $ sudo add-apt-repository ppa:webispy/aln
 ...
 Hit:10 https://ppa.launchpadcontent.net/webispy/aln/ubuntu jammy InRelease
