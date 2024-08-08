@@ -31,7 +31,7 @@ Ubuntu에서 패키지 설치 시 사용되는 파일은 `.deb` 확장자를 사
 
 먼저 `apt` 도구를 이용해 임의의 패키지를 하나 다운로드 받습니다. `apt download` 명령으로 deb 패키지 파일을 직접 다운로드 받을 수 있습니다.
 
-```sh
+```bash
 $ apt download libglib2.0-0
 $ ls
 libglib2.0-0_2.72.4-0ubuntu2.3_arm64.deb
@@ -39,7 +39,7 @@ libglib2.0-0_2.72.4-0ubuntu2.3_arm64.deb
 
 이제 `ar` 명령을 통해 압축을 해제합니다. 위에서 설명했던 것처럼 `debian-binary`, `control.tar.zst` 그리고 `data.tar.zst` 파일이 생성되었습니다.
 
-```sh
+```bash
 $ ar x libglib2.0-0_2.72.4-0ubuntu2.3_arm64.deb
 $ ls
 control.tar.zst  data.tar.zst  debian-binary  libglib2.0-0_2.72.4-0ubuntu2.3_arm64.deb
@@ -47,7 +47,7 @@ control.tar.zst  data.tar.zst  debian-binary  libglib2.0-0_2.72.4-0ubuntu2.3_arm
 
 메타데이터를 확인하기 위해 패키지에 대한 정보가 들어있는 `control.tar.zst` 파일의 압축을 해제합니다.
 
-```sh
+```bash
 $ tar xvf control.tar.zst
 ./
 ./control
@@ -61,7 +61,7 @@ $ tar xvf control.tar.zst
 
 압축 해제 후 생성된 파일들 중 `control` 파일의 내용을 확인해보면 이 패키지에 대한 이름, 설명, 버전, 메인테이너 및 의존성 정보를 모두 알 수 있습니다.
 
-```sh
+```bash
 $ cat control
 Package: libglib2.0-0
 Source: glib2.0
@@ -87,7 +87,7 @@ Original-Maintainer: Debian GNOME Maintainers <pkg-gnome-maintainers@lists.aliot
 
 이제 실제 설치될 파일들을 담고 있는 `data.tar.zst` 파일도 압축을 해제합니다.
 
-```sh
+```bash
 $ tar xvf data.tar.zst
 ...
 ./usr/lib/aarch64-linux-gnu/gio/modules/
@@ -120,6 +120,7 @@ $ tar xvf data.tar.zst
    * 라이브러리의 헤더 파일등을 포함하고 있는 개발(빌드)용 패키지의 경우 일반적으로 뒤에 `-dev`를 붙입니다.
 2. 버전
    * 일반적으로 major.minor.patch 형식을 사용합니다. 예: `1.2.0`
+     * [Semantic Versioning](https://semver.org/) 참고
    * 같은 버전인데 패키지 메인테이너에 의해 패키지가 수정될 경우 리비전을 붙입니다. 예: `1.2.0-1`
       * 보통 배포판에 맞게 패키징하는 과정에서 수정이 필요한 경우 리비전이 올라갑니다.
    * Ubuntu 패키징을 위해 기존 Debian 패키지를 기반으로 수정했을 경우 `ubuntu` 이름과 함께 리비전 번호가 추가됩니다.
@@ -320,7 +321,7 @@ Description: Debugging symbols for aln
 
 rules:
 
-```sh
+```bash
 #!/usr/bin/make -f
 
 %:
@@ -331,7 +332,7 @@ rules:
 
 아래는 ALN에서 사용하는 `rules` 파일 내용입니다.
 
-```sh
+```bash
 #!/usr/bin/make -f
 
 %:
@@ -410,14 +411,14 @@ ALN에서 설치하는 파일들을 정리 해보면 이 과정을 더 쉽게 �
 
 포함할 파일:
 
-```sh
+```bash
 usr/bin/aln
 usr/share/man/man1/aln.1
 ```
 
 install 파일: `aln.install`
 
-```sh
+```bash
 debian/tmp/usr/bin/
 debian/tmp/usr/share/man/man1/aln.1
 ```
@@ -426,14 +427,14 @@ debian/tmp/usr/share/man/man1/aln.1
 
 포함할 파일:
 
-```sh
+```bash
 usr/lib/x86_64-linux-gnu/libaln.so.0 -> libaln.so.0.1.0
 usr/lib/x86_64-linux-gnu/libaln.so.0.1.0
 ```
 
 install 파일: `libaln0.install`
 
-```sh
+```bash
 debian/tmp/usr/lib/*/*.so.*
 ```
 
@@ -441,7 +442,7 @@ debian/tmp/usr/lib/*/*.so.*
 
 포함할 파일:
 
-```sh
+```bash
 usr/include/aln/aln.h
 usr/lib/x86_64-linux-gnu/libaln.so
 usr/lib/x86_64-linux-gnu/pkgconfig/aln.pc
@@ -450,7 +451,7 @@ usr/share/man/man3/*
 
 install 파일: `libaln-dev.install`
 
-```sh
+```bash
 debian/tmp/usr/lib/*/*.so
 debian/tmp/usr/lib/*/pkgconfig/*
 debian/tmp/usr/include/
@@ -480,7 +481,7 @@ ALN의 경우, `packaging` 디렉토리 아래에 버전별로 `debian` 역할�
 
 패키징 작업:
 
-```sh
+```bash
 cp -a packaging/focal debian
 ...패키징 명령...
 ```
@@ -516,7 +517,7 @@ dpkg -c package.deb : 패키지에 포함된 파일 목록 확인 (패키지 파
 
 ALN 기준으로 패키지 빌드하는 방법은 아래와 같습니다.
 
-```sh
+```bash
 # 소스 다운로드
 git clone https://github.com/webispy/aln.git
 cd aln
@@ -533,7 +534,7 @@ dpkg-buildpackage -uc -us
 
 패키지들은 `dpkg-buildpackage` 명령을 실행한 디렉토리의 상위 디렉토리에 생성됩니다.
 
-```sh
+```bash
 $ cd ..
 $ ls
 aln # -> 소스 디렉토리
@@ -550,7 +551,7 @@ libaln0_0.1.0~jammy_arm64.deb
 
 이제 `dpkg` 명령으로 ALN 패키지를 시스템에 설치 및 삭제할 수 있습니다. 단, `dpkg` 명령은 의존성 패키지에 대해 자동으로 해결해주지 않기 때문에 설치 시 의존성 패키지 파일들도 같이 나열해 주어야 정상적으로 설치됩니다.
 
-```sh
+```bash
 # 설치
 sudo dpkg -i aln_0.1.0~jammy_arm64.deb libaln0_0.1.0~jammy_arm64.deb
 
@@ -564,13 +565,13 @@ sudo dpkg -r aln libaln0
 
 gbp 설치는 아래와 같이 apt 명령으로 가능합니다.
 
-```sh
+```bash
 sudo apt install git-buildpackage
 ```
 
 빌드 옵션은 `dpkg-buildpackage`와 동일하기 때문에, 아래와 같이 명령을 실행하면 패키지를 생성할 수 있습니다.
 
-```sh
+```bash
 gbp buildpackage -uc -us
 ```
 
@@ -598,13 +599,13 @@ sbuild를 통해 패키징을 수행하면 아래 과정이 매번 수행됩니�
 
 sbuild 설치는 아래와 같이 `apt` 명령으로 가능합니다.
 
-```sh
+```bash
 sudo apt install -y sbuild ubuntu-dev-tools
 ```
 
 설치 후 추가 설정 작업이 필요한데, sbuild 패키지를 설치하면 `sbuild` 그룹이 추가됩니다. 따라서 sbuild 명령을 사용하려면 사용자를 그룹에 추가해야 합니다.
 
-```sh
+```bash
 sudo sbuild-adduser $USER
 ```
 
@@ -612,7 +613,7 @@ sudo sbuild-adduser $USER
 
 다음으로 chroot 환경을 만들어야 합니다. 패키징 하려는 배포판 버전별로 아래 명령을 통해 생성합니다.
 
-```sh
+```bash
 mk-sbuild jammy
 mk-sbuild focal
 ```
@@ -621,7 +622,7 @@ mk-sbuild focal
 
 아래와 같이 `--target`을 지정하면 cross-compile 환경도 만들 수 있습니다.
 
-```sh
+```bash
 mk-sbuild --target armhf jammy
 mk-sbuild --target arm64 jammy
 ```
@@ -630,7 +631,7 @@ cross-compile 환경으로 생성했을 경우 chroot 이름에 `-{target}`이 �
 
 이렇게 생성한 chroot 환경을 golden-image라고 부르고, 아래 명령으로 직접 chroot snapshot 환경으로 들어갈 수 있습니다.
 
-```sh
+```bash
 # 현재 사용자
 schroot -c jammy-amd64
 
@@ -640,13 +641,13 @@ schroot -c jammy-amd64 -u root
 
 참고로, 위 환경에서 파일을 만들고 수정해도 `exit`로 나갔다가 다시 들어가면 모두 초기화됩니다. 영구적으로 변경하려면 아래와 같이 golden-image를 사용해서 접근해야 합니다.
 
-```sh
+```bash
 sudo schroot -c source:jammy-amd64 -u root
 ```
 
 `mk-sbuild`로 chroot 이미지를 만든지 너무 오래되서 sbuild로 패키징을 수행할 때마다 `apt update` 및 `apt upgrade`에 시간이 많이 소요된다면, 아래 명령을 통해 chroot 이미지에 설치된 패키지들을 최신으로 업그레이드 할 수 있습니다.
 
-```sh
+```bash
 sudo sbuild-update --upgrade jammy-amd64
 ```
 
@@ -656,7 +657,7 @@ sudo sbuild-update --upgrade jammy-amd64
 
 먼저 ALN 소스코드를 다운로드 받고 배포판에 맞는 debian 디렉토리를 설정합니다.
 
-```sh
+```bash
 # 소스 다운로드
 git clone https://github.com/webispy/aln.git
 cd aln
@@ -667,14 +668,14 @@ cp -a packaging/jammy debian
 
 이제 sbuild 명령으로 패키지 빌드를 수행합니다.
 
-```sh
+```bash
 cd aln
 sbuild --chroot jammy-amd64
 ```
 
 앞에 mk-sbuild 과정에서 cross-compile을 위한 chroot를 만들었다면 아래 명령으로 패키지 빌드를 수행할 수 있습니다.
 
-```sh
+```bash
 sbuild --chroot jammy-amd64-armhf --host armhf
 ```
 
@@ -686,7 +687,7 @@ sbuild --chroot jammy-amd64-armhf --host armhf
 
 1. overlayfs로 사용되는 `/var/lib/schroot` 경로를 `-v` 옵션을 통해 volume으로 설정:
 
-```sh
+```bash
 $ docker run -it --rm -v /var/lib/schroot --privileged ubuntu:latest
 root: # apt update 및 sbuild 설치, 사용자 추가, sbuild 그룹 및 sudoers 설정...
 user: mk-sbuild jammy
@@ -697,7 +698,7 @@ user: sbuild -c jammy-amd64
 
 2. schroot 내부에서 `tmpfs`를 사용하도록 설정:
 
-```sh
+```bash
 $ docker run -it --rm --privileged ubuntu:latest
 root: # apt update 및 sbuild 설치, 사용자 추가, sbuild 그룹 및 sudoers 설정...
 root: vi /etc/schroot/setup.d/04tmpfs
