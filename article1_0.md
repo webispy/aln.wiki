@@ -120,7 +120,7 @@ $ tar xvf data.tar.zst
    * 라이브러리의 헤더 파일등을 포함하고 있는 개발(빌드)용 패키지의 경우 일반적으로 뒤에 `-dev`를 붙입니다.
 2. 버전
    * 일반적으로 major.minor.patch 형식을 사용합니다. 예: `1.2.0`
-     * [Semantic Versioning](https://semver.org/) 참고
+      * [Semantic Versioning](https://semver.org/) 참고
    * 같은 버전인데 패키지 메인테이너에 의해 패키지가 수정될 경우 리비전을 붙입니다. 예: `1.2.0-1`
       * 보통 배포판에 맞게 패키징하는 과정에서 수정이 필요한 경우 리비전이 올라갑니다.
    * Ubuntu 패키징을 위해 기존 Debian 패키지를 기반으로 수정했을 경우 `ubuntu` 이름과 함께 리비전 번호가 추가됩니다.
