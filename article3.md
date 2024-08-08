@@ -64,7 +64,7 @@ Apple Silicon Mac 기준으로 Homebrew는 `/opt/homebrew` 디렉토리를 사�
 
 glib 패키지를 기준으로 어떻게 구성되는지 살펴보겠습니다. `brew install glib` 명령어로 패키지를 설치하게 되면 `/opt/homebrew/Cellar` 디렉토리 아래에 `{name}/{version}` 디렉토리가 생성되고 그 아래에 실제로 패키지가 포함하고 있는 파일들이 설치됩니다.
 
-```sh
+```text
 /opt/homebrew/Cellar
 └── glib
     └── 2.80.3
@@ -77,7 +77,7 @@ glib 패키지를 기준으로 어떻게 구성되는지 살펴보겠습니다. 
 
 그리고 각 파일들은 `/opt/homebrew`의 적절한 위치에 Symbolic link로 제공됩니다.
 
-```sh
+```bash
 $ ls -l /opt/homebrew/bin/gdbus
 /opt/homebrew/bin/gdbus -> ../Cellar/glib/2.80.3/bin/gdbus
 
@@ -94,7 +94,7 @@ Homebrew 패키지는 `brew` 도구를 이용해 설치, 제거할 수 있으며
 
 패키지 설치를 위한 기본적인 명령:
 
-```sh
+```text
 brew install <패키지명>: 패키지 설치
 brew uninstall <패키지명>: 패키지 제거
 brew update: Homebrew 자체와 공식 패키지 목록 업데이트
@@ -108,7 +108,7 @@ brew untap <tap>: Tap 제거
 
 Formula, Tap 등 패키지 작성을 위한 개발자 명령:
 
-```sh
+```text
 brew tap-new <user/repo>: Tap 생성
 brew create <URL>: Formula 생성
 brew edit <formula>: Formula 편집
@@ -126,7 +126,7 @@ brew style <formula>: Formula style 가이드 검사
 
 Formula 작성을 위해 먼저 아래 명령을 통해 기본 작업 공간(homebrew/core 저장소 사용)을 준비합니다.
 
-```sh
+```bash
 export HOMEBREW_NO_INSTALL_FROM_API=1
 brew tap --force homebrew/core
 ```
@@ -135,7 +135,7 @@ brew tap --force homebrew/core
 
 다음으로 아래와 같이 `brew create` 명령으로 패키징에 사용할 ALN 소스 압축파일을 지정합니다.
 
-```sh
+```bash
 $ brew create https://github.com/webispy/aln/archive/refs/tags/v0.1.1.tar.gz
 Formula name [aln]:
 ```
@@ -182,7 +182,7 @@ end
 
 저장하고 편집기를 빠져나온 뒤, 아래와 같이 edit 명령을 입력하면 언제든지 다시 파일 내용을 수정할 수 있습니다.
 
-```sh
+```bash
 brew edit aln
 ```
 
@@ -190,7 +190,7 @@ brew edit aln
 
 ALN은 CMake 기반의 빌드 시스템을 사용하기 때문에 이에 대한 의존성 및 빌드 명령들을 작성합니다. 참고로, Homebrew에서 CMake 빌드 시스템을 지원하기 때문에 CMake 옵션으로 `*std_cmake_args`을 사용하면 기본적인 값들이 자동으로 채워집니다.
 
-```sh
+```bash
 class Aln < Formula
   desc "Amazing Lucky Numbers Library"
   homepage "https://github.com/webispy/aln"
@@ -222,7 +222,7 @@ end
 
 소스 압축 파일에 대한 sha256 체크섬의 경우 `coreutils` 패키지 설치 후 아래와 같이 `sha256sum` 명령으로 값을 얻을 수 있습니다.
 
-```sh
+```bash
 $ brew install coreutils
 $ sha256sum v0.1.0.tar.gz
 8db44f88840ae7c93eb237e5aec9f8aa49c5c03bf29e3360f5eabed2f7729902  v0.1.0.tar.gz
@@ -230,7 +230,7 @@ $ sha256sum v0.1.0.tar.gz
 
 작성한 Formula 파일에 대해 문법에 문제가 없는지 아래 명령으로 검사할 수 있습니다.
 
-```sh
+```bash
 $ brew audit -new aln
   * GitHub repository not notable enough (<30 forks, <30 watchers and <75 stars)
 Error: 1 problem in 1 formula detected.
@@ -240,14 +240,14 @@ ALN 라이브러리가 유명하지 않기 때문에 문제가 있다는 에러�
 
 작성한 Formula 파일의 스타일도 검사할 수 있습니다.
 
-```sh
+```bash
 $ brew style aln
 1 file inspected, no offenses detected
 ```
 
 이제 작성한 Formula를 이용해서 정상적으로 패키지 빌드 및 설치가 되는지 확인합니다. aln은 아직 Bottle로 배포된적이 없기 때문에 미리 컴파일된 바이너리 패키지가 존재하지 않습니다. 따라서 직접 빌드해서 설치하도록 `--build-from-source` 옵션을 추가해야 합니다.
 
-```sh
+```bash
 $ brew install --build-from-source aln
 
 ==> Fetching dependencies for aln: cmake and glib
@@ -280,7 +280,7 @@ Already downloaded: /Users/work/Library/Caches/Homebrew/downloads/f635cb07f35354
 
 `aln.rb` Formula에서 의존성 패키지로 정의한 `cmake`와 `glib` 패키지가 자동으로 설치된 후 aln에 대해 빌드 및 설치가 진행됩니다.
 
-```sh
+```bash
 ==> Installing aln
 ==> cmake -S . -B build -DCMAKE_INSTALL_RPATH=@loader_path/../lib
 ==> cmake --build build
@@ -322,7 +322,7 @@ Homebrew는 기본적으로 Github repository를 통해 Formula를 관리하고 
 
 `repo` 이름에 `aln`을 입력하면 자동으로 이름 규칙에 따라 앞에 `homebrew-` 접두사가 추가됩니다. 따라서 실제 Github 저장소 이름은 `webispy/homebrew-aln` 이지만, Tap으로 사용할 때는 `webispy/aln` 이라는 이름을 사용합니다.
 
-```sh
+```bash
 $ brew tap-new webispy/aln
 Initialized empty Git repository in /opt/homebrew/Library/Taps/webispy/homebrew-aln/.git/
 [main (root-commit) 6ccefd4] Create webispy/aln tap
@@ -354,7 +354,7 @@ To do so, label your PR as `pr-pull` and the workflow will be triggered.
 
 이제 저장소에 파일을 업로드 합니다. `tap-new` 명령 단계에서 커밋이 자동으로 만들어지기 때문에, remote를 추가한 후 바로 push 명령을 수행하면 됩니다.
 
-```sh
+```bash
 cd /opt/homebrew/Library/Taps/webispy/homebrew-aln
 git remote add origin git@github.com:webispy/homebrew-aln.git
 git push -u origin main
@@ -386,20 +386,20 @@ Github Actions에서는 다양한 빌드 실행 환경(Runner)를 제공하는�
 
 먼저 Pull request를 만들기 위해 브랜치를 생성합니다.
 
-```sh
+```bash
 cd /opt/homebrew/Library/Taps/webispy/homebrew-aln
 git checkout -b add_aln
 ```
 
 작성했던 `aln.rb` Formula 파일을 현재 저장소 디렉토리의 `Formula/` 하위 디렉토리로 이동시킵니다.
 
-```sh
+```bash
 mv /opt/homebrew/Library/Taps/homebrew/homebrew-core/Formula/a/aln.rb Formula
 ```
 
 커밋을 생성한 후 브랜치에 push 합니다.
 
-```sh
+```bash
 git add Formula/aln.rb
 git commit -m "Formula: add aln"
 git push origin add_aln
@@ -502,7 +502,7 @@ Bottle이 정상적으로 잘 배포되었는지 확인해 보겠습니다. 배�
 
 먼저 작업했던 tap을 제거하고 시작하겠습니다:
 
-```sh
+```bash
 $ brew untap webispy/aln
 Untapping webispy/aln...
 Untapped 1 formula (15 files, 11.5KB).
@@ -512,7 +512,7 @@ Tap에서 배포하는 Formula 설치시, Tap을 먼저 추가하고 Formula를 
 
 Tap을 먼저 추가하고 Formula 설치:
 
-```sh
+```bash
 $ brew tap webispy/aln
 Tapped 1 formula (15 files, 11.5KB).
 
@@ -528,7 +528,7 @@ Already downloaded: /Users/work/Library/Caches/Homebrew/downloads/5bcd7a6e2afabc
 
 Formula 이름에 Tap을 포함시켜서 한번에 설치:
 
-```sh
+```bash
 $ brew install webispy/aln/aln
 Tapped 1 formula (15 files, 11.5KB).
 ==> Fetching webispy/aln/aln
