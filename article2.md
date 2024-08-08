@@ -22,7 +22,7 @@ Fedora에서 패키지 설치 시 사용되는 파일은 `.rpm` 확장자를 사
 
 아래와 같이 패키지를 설치하고 임의로 glib2 패키지를 다운로드 받습니다. 바이너리 패키지 외에도 `--source` 옵션을 추가하면 소스 패키지를 받을 수 있습니다.
 
-```sh
+```bash
 # dnf-plugins-core 설치
 $ sudo dnf install -y dnf-plugins-core
 
@@ -39,7 +39,7 @@ glib2-2.80.3-1.fc40.x86_64.rpm
 
 `rpm -qp`(`--query`, `--package`) 명령을 통해 다운로드 받은 `.rpm` 파일의 정보를 조회할 수 있습니다.
 
-```sh
+```bash
 # 패키지 정보 조회
 rpm -qpi glib2-2.80.3-1.fc40.x86_64.rpm
 
@@ -49,7 +49,7 @@ rpm -qpl glib2-2.80.3-1.fc40.x86_64.rpm
 
 파일을 추출하고 싶을 경우 아래와 같이 `rpm2cpio`와 `cpio` 명령을 조합해서 사용할 수 있습니다.
 
-```sh
+```bash
 # cpio 설치
 $ sudo dnf install -y cpio
 
@@ -86,7 +86,7 @@ $ rpm2cpio glib2-2.80.3-1.fc40.x86_64.rpm | cpio -idmv
 
 RPM 패키지 이름은 일반적으로 다음과 같은 형식을 따릅니다.
 
-```sh
+```text
 {name}-{version}-{release}.{architecture}.rpm
 {name}-{version}-{release}.src.rpm
 ```
@@ -151,7 +151,7 @@ BuildRequires:  doxygen
 
 Release 항목에 `1%{?dist}`와 같은 값이 사용되었는데, 배포판 태그에 대한 매크로를 같이 사용한 표현입니다. 최종적으로 `1.fc40`과 같은 값이 반영됩니다. 쉘에서 아래와 같이 직접 값을 확인해 볼 수 있습니다.
 
-```sh
+```bash
 $ rpm --eval 1%{?dist}
 1.fc40
 ```
@@ -314,7 +314,7 @@ RPM 패키지 도구는 DEB 패키지 도구와 유사하게 두 가지 주요 �
 
 RPM(Red Hat Package Manager) 패키지는 `rpm` 도구를 이용해 설치, 제거할 수 있으며, 설치된 패키지 목록도 확인할 수 있습니다. `yum` 또는 `dnf` 명령어를 사용해 패키지를 설치할 때, 내부적으로는 `rpm` 명령을 통해 실제로 패키지를 설치하게 됩니다.
 
-```sh
+```text
 rpm -ivh package.rpm     : 패키지 설치
 rpm -Uvh package.rpm     : 패키지 설치 (업그레이드 설치)
 rpm -e package           : 패키지 제거
@@ -333,7 +333,7 @@ rpm -qlp package.rpm     : 패키지에 포함된 파일 목록 확인 (패키�
 
 ALN 기준으로 패키지 빌드하는 방법은 아래와 같습니다.
 
-```sh
+```bash
 # 소스 다운로드
 git clone https://github.com/webispy/aln.git
 cd aln
@@ -357,7 +357,7 @@ rpmbuild -bb --build-in-place packaging/aln.spec
 
 빌드 후 패키지들은 `$HOME/rpmbuild/RPMS/x86_64` 디렉토리에 생성됩니다.
 
-```sh
+```bash
 $ cd $HOME/rpmbuild/RPMS/x86_64
 $ ls
 aln-0.1.1-1.fc40.x86_64.rpm
@@ -367,7 +367,7 @@ aln-libs-0.1.1-1.fc40.x86_64.rpm
 
 이제 rpm 명령으로 ALN 패키지를 시스템에 설치 및 삭제할 수 있습니다. 단, rpm 명령은 의존성 패키지에 대해 자동으로 해결해주지 않기 때문에 설치 시 의존성 패키지 파일들도 같이 나열해 주어야 정상적으로 설치됩니다.
 
-```sh
+```bash
 # 설치
 sudo rpm -ivh aln-0.1.1-1.fc40.x86_64.rpm aln-libs-0.1.1-1.fc40.x86_64.rpm
 
@@ -395,13 +395,13 @@ mock를 통해 패키징을 수행하면 아래 과정이 매번 수행됩니다
 
 mock 설치는 아래와 같이 `dnf` 명령으로 가능합니다.
 
-```sh
+```bash
 sudo dnf install -y mock
 ```
 
 다음으로 chroot 환경을 만들어야 합니다. 패키징 하려는 배포판 버전별로 아래 명령을 통해 생성합니다.
 
-```sh
+```bash
 mock -r fedora-40-x86_64 --init
 mock -r fedora-39-x86_64 --init
 ```
@@ -416,7 +416,7 @@ mock -r fedora-39-x86_64 --init
 
 먼저 소스를 다운로드 후 스펙파일에서 지정한 `Source0` 파일 이름인 `aln.tar.gz`로 압축합니다.
 
-```sh
+```bash
 git clone https://github.com/webispy/aln.git
 tar cvfz aln.tar.gz aln
 ```
@@ -428,7 +428,7 @@ tar cvfz aln.tar.gz aln
 * `--resultdir`: 결과 파일이 저장될 경로
 * `--buildsrpm`: spec(`–-spec ...`) 파일과 소스(`–-sources ...`)를 사용하여 SRPM을 빌드합니다
 
-```sh
+```bash
 mock -r fedora-40-x86_64 --spec=aln/packaging/aln.spec --sources=. --resultdir=. --buildsrpm
 ```
 
@@ -437,13 +437,13 @@ mock -r fedora-40-x86_64 --spec=aln/packaging/aln.spec --sources=. --resultdir=.
 * `--resultdir`: 결과 파일이 저장될 경로
 * `--rebuild`: rebuild the specified SRPM(s)
 
-```sh
+```bash
 mock -r fedora-40-x86_64 --resultdir=. --rebuild aln-*.src.rpm
 ```
 
 빌드가 끝나면 아래와 같이 생성된 패키지들을 확인할 수 있습니다.
 
-```sh
+```bash
 $ ls *.rpm
 aln-0.1.1-1.fc40.src.rpm
 aln-0.1.1-1.fc40.x86_64.rpm
@@ -460,17 +460,22 @@ aln-libs-debuginfo-0.1.1-1.fc40.x86_64.rpm
 
 이를 해결하기 위해서는 기본으로 docker container 실행시 `--privileged` 옵션이 필요하고, overlayfs로 사용되는 `/var/lib/mock` 경로를 `-v` 옵션을 통해 volume으로 설정해야 합니다. 그리고 mock 내부에서 `fuse-overlayfs`를 사용하도록 추가로 설정이 필요합니다.
 
-```sh
-$ docker run -it --rm -v /var/lib/mock --privileged fedora:latest
-root: dnf update -y
-root: dnf install -y mock git fuse-overlayfs
+```bash
+docker run -it --rm -v /var/lib/mock --privileged fedora:latest
+```
+
+```bash
+# (root in Docker)
+dnf update -y
+dnf install -y mock git fuse-overlayfs
 ```
 
 아래를 참고해서 `~/.config/containers/storage.conf` 파일을 생성합니다.
 
-```sh
-root: mkdir -p ~/.config/containers
-root: vi ~/.config/containers/storage.conf
+```bash
+# (root in Docker)
+$ mkdir -p ~/.config/containers
+$ vi ~/.config/containers/storage.conf
 [storage]
 driver = "overlay"
 [storage.options]
@@ -479,11 +484,12 @@ mount_program = "/usr/bin/fuse-overlayfs"
 
 이제 mock 명령으로 패키지를 생성할 수 있습니다.
 
-```sh
-root: mock -r fedora-40-x86_64 --init
-root: mock -r fedora-40-x86_64 --spec=aln/packaging/aln.spec \
-                               --sources=. --resultdir=. --buildsrpm
-root: mock -r fedora-40-x86_64 --resultdir=. --rebuild aln-*.src.rpm
+```bash
+# (root in Docker)
+mock -r fedora-40-x86_64 --init
+mock -r fedora-40-x86_64 --spec=aln/packaging/aln.spec \
+                         --sources=. --resultdir=. --buildsrpm
+mock -r fedora-40-x86_64 --resultdir=. --rebuild aln-*.src.rpm
 ```
 
 ALN에서는 Github Action을 통해 CI/CD를 사용하는데, Runner 안에서 위와 같이 mock을 실행하기 위한 설정을 사용하고 있습니다. 자세한 내용은 ALN의 Github Action 스크립트(<https://github.com/webispy/aln/blob/master/.github/workflows/ci.yaml>)를 참고 바랍니다.
@@ -504,7 +510,7 @@ ALN에서는 Github Action을 통해 CI/CD를 사용하는데, Runner 안에서 
 
 앞에서 생성한 rpm 패키지들을 한 곳에 모아놓고 다음과 같이 `createrepo` 명령을 수행하면, 하위에 `repodata` 디렉토리가 생성되며 그 안에 인덱스 파일들이 생성됩니다.
 
-```sh
+```bash
 $ ls
 aln-0.1.1-1.fc40.src.rpm
 aln-0.1.1-1.fc40.x86_64.rpm
@@ -550,14 +556,14 @@ gpgcheck=0
 
 이제 패키지 저장소가 추가되었으니 시스템의 패키지 인덱스 정보를 업데이트 하도록 아래 명령을 실행합니다.
 
-```sh
+```bash
 $ sudo dnf update
 aln                                                              1.5 kB/s | 1.7 kB     00:01
 ```
 
 이제 아래 명령으로 패키지를 설치 및 삭제할 수 있습니다.
 
-```sh
+```bash
 sudo dnf install aln aln-devel
 sudo dnf remove aln aln-devel
 ```
